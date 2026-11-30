@@ -1,5 +1,5 @@
-const CACHE_NAME = "ton618-shell-v1";
-const APP_SHELL = ["/", "/manifest.json", "/app-icon.svg"];
+const CACHE_NAME = "ton618-shell-v2";
+const APP_SHELL = ["/", "/manifest.json", "/app-icon.svg?v=2"];
 
 self.addEventListener("install", event => {
   event.waitUntil(
@@ -41,7 +41,7 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  if (["/manifest.json", "/app-icon.svg"].includes(url.pathname)) {
+  if (["/manifest.json", "/app-icon.svg?v=2"].includes(url.pathname)) {
     event.respondWith(
       caches.match(request).then(cached => cached || fetch(request))
     );
