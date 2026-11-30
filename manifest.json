@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "TON618 Studio｜能量工作室",
+  "short_name": "TON618 Studio",
+  "description": "短影音剪輯、編曲與音樂發行服務",
+  "lang": "zh-Hant",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#030206",
+  "theme_color": "#030206",
+  "icons": [
+    {
+      "src": "/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
