@@ -41,7 +41,7 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  if (["/manifest.json", "/app-icon.svg?v=2"].includes(url.pathname)) {
+  if (url.pathname === "/manifest.json" || url.pathname === "/app-icon.svg") {
     event.respondWith(
       caches.match(request).then(cached => cached || fetch(request))
     );
