@@ -11,8 +11,8 @@
   "theme_color": "#000000",
   "icons": [
     {
-      "src": "/app-icon.svg",
-      "sizes": "any",
+      "src": "/app-icon.svg?v=2",
+      "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }
