@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#030206">
+<meta name="description" content="TON618 Studio｜短影音剪輯、編曲與音樂發行。你的創作，由你定義。">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/app-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/app-icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TON618 Studio">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>能量工作室 — TON618</title>
 <meta property="og:type" content="website">
 <meta property="og:title" content="TON618｜你的創作，由你定義。">
@@ -1623,6 +1631,17 @@ function escapeAttribute(value) {
   return escapeHtml(value);
 }
 
+</script>
+
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(error => {
+      console.warn("TON618 App 離線外殼註冊失敗：", error);
+    });
+  });
+}
 </script>
 
 </body>
