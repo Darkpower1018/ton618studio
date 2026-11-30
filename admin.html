@@ -1182,9 +1182,12 @@
         (coupon.one_per_user ? '<br>每個帳號限用一次' : '') +
         (coupon.note ? '<br>備註：' + escapeHtml(coupon.note) : '') +
         '</div>' +
-        '<button type="button" class="toggle-coupon-btn" data-coupon-id="' + escapeAttribute(coupon.id) + '" data-active="' + escapeAttribute(coupon.active) + '" style="margin-top:12px;">' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">' +
+        '<button type="button" class="toggle-coupon-btn" data-coupon-id="' + escapeAttribute(coupon.id) + '" data-active="' + escapeAttribute(coupon.active) + '">' +
         (coupon.active ? "停用優惠碼" : "啟用優惠碼") +
         '</button>' +
+        '<button type="button" class="delete-coupon-btn" data-coupon-id="' + escapeAttribute(coupon.id) + '" data-coupon-code="' + escapeAttribute(coupon.code) + '" style="border:1px solid rgba(255,110,130,.35);background:rgba(255,70,90,.08);color:#ff9ba5;padding:10px 14px;border-radius:9px;cursor:pointer;">刪除優惠碼</button>' +
+        '</div>' +
         '</div>';
     }).join("");
   }
@@ -1248,6 +1251,34 @@
   });
 
   document.addEventListener("click", async event => {
+    const deleteBtn = event.target.closest(".delete-coupon-btn");
+    if (deleteBtn) {
+      const id = deleteBtn.dataset.couponId;
+      const code = deleteBtn.dataset.couponCode;
+      const confirmed = confirm(
+        "確定要永久刪除優惠碼「" + code + "」嗎？\n\n刪除後無法復原，該優惠碼的使用紀錄也會一併刪除；已建立的訂單不會被刪除。"
+      );
+      if (!confirmed) return;
+
+      deleteBtn.disabled = true;
+      deleteBtn.textContent = "刪除中……";
+      const { error } = await supabaseClient
+        .from("coupons")
+        .delete()
+        .eq("id", id);
+
+      if (error) {
+        alert("刪除優惠碼失敗：" + error.message);
+        deleteBtn.disabled = false;
+        deleteBtn.textContent = "刪除優惠碼";
+        return;
+      }
+
+      if (couponAdminStatus) couponAdminStatus.textContent = "✓ 優惠碼 " + code + " 已永久刪除。";
+      await loadCoupons();
+      return;
+    }
+
     const btn = event.target.closest(".toggle-coupon-btn");
     if (!btn) return;
 
