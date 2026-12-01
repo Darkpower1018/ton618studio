@@ -1,0 +1,7 @@
+{
+  "name": "ton618studio-admin",
+  "private": true,
+  "dependencies": {
+    "web-push": "3.6.7"
+  }
+}
