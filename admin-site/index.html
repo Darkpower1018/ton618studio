@@ -720,7 +720,7 @@
       <section class="push-settings-compact" id="pushSettings" style="display:none;">
         <div class="push-settings-label">手機推播通知</div>
         <button type="button" class="primary-btn" id="enablePushBtn">啟用推播</button>
-        <button type="button" class="push-test-btn" id="testPushBtn">測試通知</button>
+        <button type="button" class="push-test-btn" id="testPushBtn">測試訂單／付款</button>
         <div class="status" id="pushStatus" role="status" aria-live="polite"></div>
       </section>
       <button class="logout-btn" id="logoutBtn" style="display:none;">登出</button>
@@ -3045,14 +3045,16 @@ document.addEventListener("click", async event => {
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "測試通知發送失敗。");
-      pushStatus.textContent = result.sent > 0
-        ? "✓ 已送出測試通知（" + result.sent + " 部裝置）。請查看手機通知。"
-        : "⚠ 沒有成功送出的裝置，請確認推播訂閱狀態。";
+      const sent = (result.results || []).reduce((sum, item) => sum + Number(item.sent || 0), 0);
+      const failed = (result.results || []).reduce((sum, item) => sum + Number(item.failed || 0), 0);
+      pushStatus.textContent = sent > 0 && failed === 0
+        ? "✓ 已模擬新訂單及付款成功通知，送達 " + sent + " 次。"
+        : "⚠ 測試送達 " + sent + " 次，失敗 " + failed + " 次。請查看通知及稍後重試。";
     } catch (error) {
       pushStatus.textContent = "✕ " + (error.message || "測試通知發送失敗。");
     } finally {
       testPushBtn.disabled = false;
-      testPushBtn.textContent = "測試通知";
+      testPushBtn.textContent = "測試訂單／付款";
     }
   });
 
