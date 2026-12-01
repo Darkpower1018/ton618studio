@@ -3,7 +3,17 @@ const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_RzkPac46JOSRgGi2k34Jug_ddHxE-Nh";
 const SEND_URL = process.env.ADMIN_PUSH_URL || "https://ton618studio.vercel.app/api/send-admin-push";
 export default async function handler(req,res) {
-  if(req.method!=="POST") {res.setHeader("Allow","POST");return res.status(405).json({error:"Method not allowed"});}
+  const allowedOrigin="https://ton618studio-admin-ton-620.vercel.app";
+  const origin=req.headers.origin||"";
+  res.setHeader("Vary","Origin");
+  if(origin===allowedOrigin){
+    res.setHeader("Access-Control-Allow-Origin",allowedOrigin);
+    res.setHeader("Access-Control-Allow-Methods","POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers","Authorization, Content-Type");
+    res.setHeader("Access-Control-Max-Age","86400");
+  }
+  if(req.method==="OPTIONS") return res.status(origin===allowedOrigin?204:403).end();
+  if(req.method!=="POST") {res.setHeader("Allow","POST, OPTIONS");return res.status(405).json({error:"Method not allowed"});}
   if(!SUPABASE_URL||!SERVICE_KEY||!process.env.ADMIN_PUSH_API_SECRET) return res.status(500).json({error:"推播伺服器尚未完成設定。"});
   try {
     const authorization=req.headers.authorization||"";
