@@ -1329,21 +1329,30 @@ const submitButton = document.getElementById("submitBtn");
 /* 點擊價格套餐 → 自動選擇服務並滑到下單區 */
 
 document.addEventListener("click", event => {
-
   const button = event.target.closest("[data-service]");
+  if (!button || !serviceSelect) return;
 
-  if (!button) return;
+  event.preventDefault();
+  const selectedValue = button.dataset.service || "";
 
-  serviceSelect.value = button.dataset.service;
+  // 若服務清單尚在載入，先補上被點選的方案，避免 iPhone 上點擊無反應。
+  let option = Array.from(serviceSelect.options).find(item => item.value === selectedValue);
+  if (!option && selectedValue) {
+    option = document.createElement("option");
+    option.value = selectedValue;
+    option.textContent = selectedValue;
+    serviceSelect.appendChild(option);
+  }
+
+  serviceSelect.value = selectedValue;
+  serviceSelect.dispatchEvent(new Event("change", { bubbles: true }));
   updateOrderPricePreview();
 
-  document
-    .getElementById("order")
-    .scrollIntoView({
-      behavior: "smooth"
-    });
-
-});
+  document.getElementById("order")?.scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+}, true);
 
 
 /* ================================
