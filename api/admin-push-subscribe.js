@@ -1,10 +1,10 @@
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_RzkPac46JOSRgGi2k34Jug_ddHxE-Nh";
-const ALLOWED_ORIGIN = "https://ton618studio-admin.vercel.app";
+const ALLOWED_ORIGINS = new Set(["https://ton618studio-admin.vercel.app", "https://ton618studio-admin-ton-620.vercel.app"]);
 function cors(req,res) {
   const origin=req.headers.origin;
-  if(origin===ALLOWED_ORIGIN) res.setHeader("Access-Control-Allow-Origin",origin);
+  if(ALLOWED_ORIGINS.has(origin)) res.setHeader("Access-Control-Allow-Origin",origin);
   res.setHeader("Vary","Origin");
   res.setHeader("Access-Control-Allow-Headers","Authorization, Content-Type");
   res.setHeader("Access-Control-Allow-Methods","POST, OPTIONS");
