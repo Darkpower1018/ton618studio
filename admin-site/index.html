@@ -767,6 +767,12 @@
       <a href="/?page=works">🎬 作品</a>
       <a href="/?page=settings">⚙️ 網站設定</a>
     </nav>
+    <section class="card" id="pushSettings" style="margin:0 0 24px;">
+      <h2 style="margin-bottom:8px;">手機推播通知</h2>
+      <p class="description" style="margin-bottom:16px;">啟用後，新委託及付款成功時，這部管理員裝置會收到通知。</p>
+      <button type="button" class="primary-btn" id="enablePushBtn">啟用手機推播</button>
+      <div class="status" id="pushStatus" role="status" aria-live="polite"></div>
+    </section>
 
     <div id="adminHomePanel" class="admin-home-preview" style="margin-top:30px;">
       <div class="admin-home-preview-head">
@@ -2977,6 +2983,45 @@ document.addEventListener("click", async event => {
   button.textContent = "↗ 開啟已上傳素材";
 
 });
+
+  const ADMIN_PUSH_PUBLIC_KEY = "BGgxI08J6VZ6pP5homy1e5lejZu-7ti3UOSEoehft5F-WE0EilWx3tVhoj2RKj5RqQ4tWZiEdSkCRPaz1bv8b9o";
+  const enablePushBtn = document.getElementById("enablePushBtn");
+  const pushStatus = document.getElementById("pushStatus");
+  function urlBase64ToUint8Array(base64String) {
+    const padding = "=".repeat((4 - base64String.length % 4) % 4);
+    const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+    return Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+  }
+  if (enablePushBtn) enablePushBtn.addEventListener("click", async () => {
+    enablePushBtn.disabled = true;
+    pushStatus.textContent = "正在設定手機推播……";
+    try {
+      if (!("serviceWorker" in navigator) || !("PushManager" in window)) throw new Error("此瀏覽器不支援推播。請使用 iPhone 主畫面已安裝的管理員 App，並確認 iOS 版本為 16.4 或以上。");
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") throw new Error("你尚未允許通知。請到 iPhone「設定」允許 TON618 管理通知。");
+      const registration = await navigator.serviceWorker.ready;
+      let subscription = await registration.pushManager.getSubscription();
+      if (!subscription) subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(ADMIN_PUSH_PUBLIC_KEY)
+      });
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (!session?.access_token) throw new Error("登入狀態已失效，請重新登入。");
+      const response = await fetch("/api/subscribe-admin-push", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token },
+        body: JSON.stringify(subscription.toJSON())
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "無法儲存推播設定。");
+      pushStatus.textContent = "✓ 手機推播已啟用。這部裝置會收到新訂單及付款通知。";
+      enablePushBtn.textContent = "已啟用手機推播";
+    } catch (error) {
+      console.error("Admin push setup failed:", error);
+      pushStatus.textContent = "✕ " + (error.message || "設定失敗，請稍後再試。");
+      enablePushBtn.disabled = false;
+    }
+  });
 
   // 管理員 App 使用與前台相同的 Service Worker，避免重疊註冊互相取代。
   if ("serviceWorker" in navigator) {
