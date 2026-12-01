@@ -1513,6 +1513,8 @@
 
     logoutBtn.style.display = "block";
 
+    refreshPushButtonState();
+
     await loadOrders();
     await loadServices();
     await loadWorks();
@@ -2992,6 +2994,22 @@ document.addEventListener("click", async event => {
     const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
     return Uint8Array.from(atob(base64), c => c.charCodeAt(0));
   }
+  async function refreshPushButtonState() {
+    if (!enablePushBtn || !("serviceWorker" in navigator) || !("PushManager" in window)) return;
+    try {
+      if (Notification.permission !== "granted") return;
+      const registration = await navigator.serviceWorker.ready;
+      const subscription = await registration.pushManager.getSubscription();
+      if (subscription) {
+        enablePushBtn.textContent = "已啟用手機推播";
+        enablePushBtn.disabled = false;
+        pushStatus.textContent = "✓ 這部裝置已啟用推播，無需重新設定。";
+      }
+    } catch (error) {
+      console.warn("讀取手機推播狀態失敗：", error);
+    }
+  }
+
   if (enablePushBtn) enablePushBtn.addEventListener("click", async () => {
     enablePushBtn.disabled = true;
     pushStatus.textContent = "正在設定手機推播……";
