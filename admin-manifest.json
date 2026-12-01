@@ -1,0 +1,20 @@
+{
+  "id": "/admin-app",
+  "name": "TON618 Studio 管理後台",
+  "short_name": "TON618 管理",
+  "description": "TON618 Studio 管理員專用 App",
+  "lang": "zh-Hant",
+  "start_url": "/admin.html?source=admin-pwa",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#07070b",
+  "theme_color": "#07070b",
+  "icons": [
+    {
+      "src": "/app-icon.svg?v=2",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
