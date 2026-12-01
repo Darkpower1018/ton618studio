@@ -240,6 +240,16 @@ export default async function handler(req, res) {
       }
     }
 
+    if (process.env.ADMIN_PUSH_URL && process.env.ADMIN_PUSH_API_SECRET) {
+      try {
+        await fetch(process.env.ADMIN_PUSH_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-admin-push-secret": process.env.ADMIN_PUSH_API_SECRET },
+          body: JSON.stringify({ title: "🆕 TON618 Studio 新委託", body: "訂單 " + (order.order_number || "") + "｜" + service + "｜HKD " + finalPrice, tag: "new-order-" + (order.order_number || Date.now()) })
+        });
+      } catch (pushError) { console.error("Admin push notification failed:", pushError); }
+    }
+
     return json(res, 200, {
       ok: true,
       order_number: order.order_number,
