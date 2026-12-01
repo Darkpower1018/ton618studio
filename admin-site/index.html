@@ -102,6 +102,8 @@
     .push-settings-compact{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid rgba(255,255,255,0.12);border-radius:10px;background:rgba(255,255,255,0.045)}
     .push-settings-label{color:#d9d4e1;font-size:12px;white-space:nowrap}
     .push-settings-compact .primary-btn{width:auto;padding:8px 10px;border-radius:8px;font-size:12px;white-space:nowrap}
+    .push-settings-compact .push-test-btn{border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#eee;padding:8px 10px;border-radius:8px;font-size:12px;white-space:nowrap;cursor:pointer}
+    .push-settings-compact .push-test-btn:disabled{opacity:.55;cursor:wait}
     .push-settings-compact .status{margin:0;max-width:170px;font-size:11px;line-height:1.35}
     @media(max-width:520px){
       header{padding:16px 0}
@@ -112,6 +114,7 @@
       .push-settings-compact{gap:5px;padding:5px}
       .push-settings-label{display:none}
       .push-settings-compact .primary-btn{padding:8px;font-size:11px}
+      .push-settings-compact .push-test-btn{padding:8px 7px;font-size:11px}
       .logout-btn{padding:8px 10px;font-size:12px}
       .push-settings-compact .status{display:none}
     }
@@ -717,6 +720,7 @@
       <section class="push-settings-compact" id="pushSettings" style="display:none;">
         <div class="push-settings-label">手機推播通知</div>
         <button type="button" class="primary-btn" id="enablePushBtn">啟用推播</button>
+        <button type="button" class="push-test-btn" id="testPushBtn">測試通知</button>
         <div class="status" id="pushStatus" role="status" aria-live="polite"></div>
       </section>
       <button class="logout-btn" id="logoutBtn" style="display:none;">登出</button>
@@ -3024,6 +3028,33 @@ document.addEventListener("click", async event => {
       console.warn("讀取手機推播狀態失敗：", error);
     }
   }
+
+
+  const testPushBtn = document.getElementById("testPushBtn");
+  if (testPushBtn) testPushBtn.addEventListener("click", async () => {
+    testPushBtn.disabled = true;
+    testPushBtn.textContent = "發送中…";
+    pushStatus.textContent = "正在發送測試通知……";
+    try {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (!session?.access_token) throw new Error("登入狀態已失效，請重新登入。");
+      const response = await fetch("https://ton618studio.vercel.app/api/test-admin-push", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token },
+        body: JSON.stringify({})
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "測試通知發送失敗。");
+      pushStatus.textContent = result.sent > 0
+        ? "✓ 已送出測試通知（" + result.sent + " 部裝置）。請查看手機通知。"
+        : "⚠ 沒有成功送出的裝置，請確認推播訂閱狀態。";
+    } catch (error) {
+      pushStatus.textContent = "✕ " + (error.message || "測試通知發送失敗。");
+    } finally {
+      testPushBtn.disabled = false;
+      testPushBtn.textContent = "測試通知";
+    }
+  });
 
   if (enablePushBtn) enablePushBtn.addEventListener("click", async () => {
     enablePushBtn.disabled = true;
