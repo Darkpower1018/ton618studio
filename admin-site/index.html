@@ -3038,11 +3038,19 @@ document.addEventListener("click", async event => {
     try {
       const { data: { session } } = await supabaseClient.auth.getSession();
       if (!session?.access_token) throw new Error("登入狀態已失效，請重新登入。");
-      const response = await fetch("https://ton618studio.vercel.app/api/test-admin-push", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token },
-        body: JSON.stringify({})
-      });
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 40000);
+      let response;
+      try {
+        response = await fetch("https://ton618studio.vercel.app/api/test-admin-push", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token },
+          body: JSON.stringify({}),
+          signal: controller.signal
+        });
+      } finally {
+        clearTimeout(timeoutId);
+      }
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "測試通知發送失敗。");
       const sent = (result.results || []).reduce((sum, item) => sum + Number(item.sent || 0), 0);
@@ -3051,7 +3059,7 @@ document.addEventListener("click", async event => {
         ? "✓ 已模擬新訂單及付款成功通知，送達 " + sent + " 次。"
         : "⚠ 測試送達 " + sent + " 次，失敗 " + failed + " 次。請查看通知及稍後重試。";
     } catch (error) {
-      pushStatus.textContent = "✕ " + (error.message || "測試通知發送失敗。");
+      pushStatus.textContent = error?.name === "AbortError" ? "✕ 伺服器逾時，請稍後重試；目前沒有建立訂單或付款。" : "✕ " + (error.message || "測試通知發送失敗。");
     } finally {
       testPushBtn.disabled = false;
       testPushBtn.textContent = "測試訂單／付款";
