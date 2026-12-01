@@ -461,7 +461,7 @@ footer{padding:35px 5vw;border-top:1px solid #ffffff12;display:flex;justify-cont
     <a href="#order">下單</a>
     <a href="#lookup">查詢訂單</a>
   </nav>
-  <div class="account-bar"><button type="button" class="account-btn" id="accountBtn">登入 / 註冊</button></div>
+  <div class="account-bar"><button type="button" class="account-btn" id="installAppBtn">下載 App</button><button type="button" class="account-btn" id="accountBtn">登入 / 註冊</button></div>
 </header>
 
 <div class="account-panel" id="accountPanel">
@@ -1642,6 +1642,70 @@ if ("serviceWorker" in navigator) {
     });
   });
 }
+</script>
+
+
+<script>
+(() => {
+  const installButton = document.getElementById("installAppBtn");
+  if (!installButton) return;
+
+  let deferredInstallPrompt = null;
+  const isStandalone = () =>
+    window.matchMedia("(display-mode: standalone)").matches ||
+    window.navigator.standalone === true;
+
+  const updateInstallButton = () => {
+    if (isStandalone()) {
+      installButton.textContent = "已安裝 App";
+      installButton.disabled = true;
+      installButton.setAttribute("aria-label", "TON618 Studio 已安裝");
+    }
+  };
+
+  window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    installButton.textContent = "下載 App";
+    installButton.disabled = false;
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    installButton.textContent = "已安裝 App";
+    installButton.disabled = true;
+  });
+
+  installButton.addEventListener("click", async () => {
+    if (isStandalone()) {
+      alert("TON618 Studio 已經安裝！請從手機主畫面開啟。");
+      return;
+    }
+
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      if (choice && choice.outcome === "accepted") {
+        installButton.textContent = "已送出安裝";
+      }
+      return;
+    }
+
+    const ua = navigator.userAgent || "";
+    const isIOS = /iPad|iPhone|iPod/.test(ua) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+    if (isIOS) {
+      alert("在 iPhone 安裝 TON618 Studio：\n\n1. 請使用 Safari 開啟本網站。\n2. 點擊底部的分享按鈕（方框向上箭頭）。\n3. 選擇「加入主畫面」。\n4. 確認名稱後，點擊「加入」。\n\n完成後即可從 iPhone 主畫面開啟 TON618 Studio。");
+    } else {
+      alert("安裝 TON618 Studio：\n\n請使用 Android 的 Chrome 開啟本網站，點擊右上角「⋮」，再選擇「安裝應用程式」或「新增至主畫面」。");
+    }
+  });
+
+  updateInstallButton();
+  window.addEventListener("pageshow", updateInstallButton);
+})();
 </script>
 
 </body>
