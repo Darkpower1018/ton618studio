@@ -3,6 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#07070b">
+  <link rel="manifest" href="/admin-manifest.json">
+  <link rel="icon" href="/app-icon.svg?v=2" type="image/svg+xml">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="TON618 管理">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
   <title>能量工作室｜管理後台</title>
 
@@ -2970,6 +2976,15 @@ document.addEventListener("click", async event => {
   button.textContent = "↗ 開啟已上傳素材";
 
 });
+
+  // 管理員 App 使用與前台相同的 Service Worker，避免重疊註冊互相取代。
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js").catch(error => {
+        console.error("管理員 App Service Worker 註冊失敗：", error);
+      });
+    });
+  }
 
   checkSession();
   loadServices();
