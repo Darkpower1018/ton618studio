@@ -11,10 +11,10 @@
   "theme_color": "#07070b",
   "icons": [
     {
-      "src": "/app-icon.svg?v=2",
+      "src": "/admin-app-icon.svg",
       "sizes": "512x512",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
