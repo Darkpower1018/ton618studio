@@ -7,14 +7,14 @@ export default async function handler(req,res) {
   if(!SUPABASE_URL||!SERVICE_KEY||!process.env.VAPID_PUBLIC_KEY||!process.env.VAPID_PRIVATE_KEY||!process.env.VAPID_SUBJECT)return res.status(500).json({error:"Push service is not configured"});
   try {
     webpush.setVapidDetails(process.env.VAPID_SUBJECT,process.env.VAPID_PUBLIC_KEY,process.env.VAPID_PRIVATE_KEY);
-    const list=await fetch(SUPABASE_URL+"/rest/v1/admin_push_subscriptions?active=eq.true&select=id,endpoint,p256dh,auth",{headers:{apikey:SERVICE_KEY,Authorization:"Bearer "+SERVICE_KEY}});
+    const list=await fetch(SUPABASE_URL+"/rest/v1/admin_push_subscriptions?active=eq.true&select=id,endpoint,p256dh,auth",{headers:{apikey:SERVICE_KEY,Authorization:"Bearer "+SERVICE_KEY},signal:AbortSignal.timeout(10000)});
     if(!list.ok)throw new Error("Could not load subscriptions: "+list.status);
     const subscriptions=await list.json();
     const payload=JSON.stringify({title:String(req.body?.title||"TON618 Studio 管理通知").slice(0,80),body:String(req.body?.body||"你有一筆新的管理通知。").slice(0,180),url:"/?page=orders",tag:String(req.body?.tag||"ton618-admin-"+Date.now()).slice(0,100)});
     const results=await Promise.allSettled(subscriptions.map(async item=>{
-      try{await webpush.sendNotification({endpoint:item.endpoint,keys:{p256dh:item.p256dh,auth:item.auth}},payload);return true;}
+      try{await Promise.race([webpush.sendNotification({endpoint:item.endpoint,keys:{p256dh:item.p256dh,auth:item.auth}},payload),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Push provider timeout after 12 seconds")),12000))]);return true;}
       catch(error){
-        if(error.statusCode===404||error.statusCode===410){await fetch(SUPABASE_URL+"/rest/v1/admin_push_subscriptions?id=eq."+item.id,{method:"PATCH",headers:{apikey:SERVICE_KEY,Authorization:"Bearer "+SERVICE_KEY,"Content-Type":"application/json"},body:JSON.stringify({active:false,updated_at:new Date().toISOString()})});return false;}
+        if(error.statusCode===404||error.statusCode===410){await fetch(SUPABASE_URL+"/rest/v1/admin_push_subscriptions?id=eq."+item.id,{method:"PATCH",headers:{apikey:SERVICE_KEY,Authorization:"Bearer "+SERVICE_KEY,"Content-Type":"application/json"},body:JSON.stringify({active:false,updated_at:new Date().toISOString()}),signal:AbortSignal.timeout(5000)});return false;}
         throw error;
       }
     }));
