@@ -3007,7 +3007,7 @@ document.addEventListener("click", async event => {
       });
       const { data: { session } } = await supabaseClient.auth.getSession();
       if (!session?.access_token) throw new Error("登入狀態已失效，請重新登入。");
-      const response = await fetch("/api/subscribe-admin-push", {
+      const response = await fetch("https://ton618studio.vercel.app/api/admin-push-subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token },
         body: JSON.stringify(subscription.toJSON())
