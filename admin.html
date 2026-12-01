@@ -760,12 +760,12 @@
   <section class="dashboard" id="dashboard">
 
     <nav class="admin-nav" aria-label="後台快速導覽">
-      <a href="admin.html">⌂ 主頁</a>
-      <a href="orders.html">📦 訂單</a>
-      <a href="services.html">🛠 服務</a>
-      <a href="discounts.html">🎟 優惠</a>
-      <a href="works.html">🎬 作品</a>
-      <a href="settings.html">⚙️ 網站設定</a>
+      <a href="/admin-app/">⌂ 主頁</a>
+      <a href="/admin-app/orders">📦 訂單</a>
+      <a href="/admin-app/services">🛠 服務</a>
+      <a href="/admin-app/discounts">🎟 優惠</a>
+      <a href="/admin-app/works">🎬 作品</a>
+      <a href="/admin-app/settings">⚙️ 網站設定</a>
     </nav>
 
     <div id="adminHomePanel" class="admin-home-preview" style="margin-top:30px;">
@@ -2981,7 +2981,7 @@ document.addEventListener("click", async event => {
   // 管理員 App 使用與前台相同的 Service Worker，避免重疊註冊互相取代。
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("/sw.js").catch(error => {
+      navigator.serviceWorker.register("/admin-app/admin-sw.js", { scope: "/admin-app/" }).catch(error => {
         console.error("管理員 App Service Worker 註冊失敗：", error);
       });
     });
