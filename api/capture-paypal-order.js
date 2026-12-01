@@ -147,6 +147,16 @@ export default async function handler(req, res) {
       }
     }
 
+    if (process.env.ADMIN_PUSH_URL && process.env.ADMIN_PUSH_API_SECRET) {
+      try {
+        await fetch(process.env.ADMIN_PUSH_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-admin-push-secret": process.env.ADMIN_PUSH_API_SECRET },
+          body: JSON.stringify({ title: "💰 TON618 Studio 付款成功", body: "訂單 " + order.order_number + "｜HKD " + order.price + " 已付款", tag: "paid-" + order.order_number })
+        });
+      } catch (pushError) { console.error("Admin payment push failed:", pushError); }
+    }
+
     return res.status(200).json({ paid: true });
   } catch (error) {
     console.error(error);
