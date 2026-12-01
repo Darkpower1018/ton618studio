@@ -98,6 +98,24 @@
       background: rgba(255,255,255,0.1);
     }
 
+    .header-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-shrink:0}
+    .push-settings-compact{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid rgba(255,255,255,0.12);border-radius:10px;background:rgba(255,255,255,0.045)}
+    .push-settings-label{color:#d9d4e1;font-size:12px;white-space:nowrap}
+    .push-settings-compact .primary-btn{width:auto;padding:8px 10px;border-radius:8px;font-size:12px;white-space:nowrap}
+    .push-settings-compact .status{margin:0;max-width:170px;font-size:11px;line-height:1.35}
+    @media(max-width:520px){
+      header{padding:16px 0}
+      .header-inner{gap:8px}
+      .logo{font-size:17px}
+      .subtitle{font-size:11px}
+      .header-actions{gap:6px}
+      .push-settings-compact{gap:5px;padding:5px}
+      .push-settings-label{display:none}
+      .push-settings-compact .primary-btn{padding:8px;font-size:11px}
+      .logout-btn{padding:8px 10px;font-size:12px}
+      .push-settings-compact .status{display:none}
+    }
+
     main {
       padding: 45px 0 80px;
     }
@@ -695,13 +713,14 @@
       <div class="subtitle">管理後台</div>
     </div>
 
-    <button
-      class="logout-btn"
-      id="logoutBtn"
-      style="display:none;"
-    >
-      登出
-    </button>
+    <div class="header-actions">
+      <section class="push-settings-compact" id="pushSettings" style="display:none;">
+        <div class="push-settings-label">手機推播通知</div>
+        <button type="button" class="primary-btn" id="enablePushBtn">啟用推播</button>
+        <div class="status" id="pushStatus" role="status" aria-live="polite"></div>
+      </section>
+      <button class="logout-btn" id="logoutBtn" style="display:none;">登出</button>
+    </div>
   </div>
 </header>
 
@@ -767,12 +786,6 @@
       <a href="/?page=works">🎬 作品</a>
       <a href="/?page=settings">⚙️ 網站設定</a>
     </nav>
-    <section class="card" id="pushSettings" style="margin:0 0 24px;">
-      <h2 style="margin-bottom:8px;">手機推播通知</h2>
-      <p class="description" style="margin-bottom:16px;">啟用後，新委託及付款成功時，這部管理員裝置會收到通知。</p>
-      <button type="button" class="primary-btn" id="enablePushBtn">啟用手機推播</button>
-      <div class="status" id="pushStatus" role="status" aria-live="polite"></div>
-    </section>
 
     <div id="adminHomePanel" class="admin-home-preview" style="margin-top:30px;">
       <div class="admin-home-preview-head">
@@ -1512,6 +1525,7 @@
     dashboard.style.display = "block";
 
     logoutBtn.style.display = "block";
+    pushSettings.style.display = "flex";
 
     refreshPushButtonState();
 
@@ -2528,6 +2542,7 @@ function createOrderHTML(order) {
 
     await supabaseClient.auth.signOut();
 
+    pushSettings.style.display = "none";
     dashboard.style.display = "none";
 
     loginCard.style.display = "block";
