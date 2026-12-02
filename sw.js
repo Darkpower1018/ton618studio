@@ -1,4 +1,4 @@
-const CACHE_NAME = "ton618-shell-v3";
+const CACHE_NAME = "ton618-shell-v4";
 const APP_SHELL = ["/", "/manifest.json", "/app-icon.svg?v=2"];
 
 self.addEventListener("install", event => {
