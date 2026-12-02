@@ -926,6 +926,29 @@
   </div>
 </section>
 
+<section class="app-icon-manager">
+  <h2>App Logo 管理</h2>
+  <div class="card">
+    <div class="work-upload">
+      <strong>前台 TON618 Studio App</strong>
+      <small>更換客戶安裝的前台 App 圖示。請使用正方形 PNG，建議尺寸 512 × 512 px，檔案不超過 5MB。</small>
+      <input type="file" id="frontAppIconFile" accept="image/png">
+      <button class="primary-btn" type="button" id="uploadFrontAppIconBtn">＋ 更新前台 App Logo</button>
+      <div class="status" id="frontAppIconStatus"></div>
+      <div id="frontAppIconPreview"><div class="empty">載入前台 App Logo 中……</div></div>
+    </div>
+    <div class="work-upload">
+      <strong>後台 TON618 Studio Admin App</strong>
+      <small>更換管理員安裝的後台 App 圖示。請使用正方形 PNG，建議尺寸 512 × 512 px，檔案不超過 5MB。</small>
+      <input type="file" id="adminAppIconFile" accept="image/png">
+      <button class="primary-btn" type="button" id="uploadAdminAppIconBtn">＋ 更新後台 App Logo</button>
+      <div class="status" id="adminAppIconStatus"></div>
+      <div id="adminAppIconPreview"><div class="empty">載入後台 App Logo 中……</div></div>
+    </div>
+    <div class="status">提示：更新後會立即替換伺服器上的圖示。已安裝在手機桌面的 App，可能需要移除舊捷徑後重新加入，手機才會顯示新圖示。</div>
+  </div>
+</section>
+
 <section class="og-manager">
   <h2>網站分享封面</h2>
   <div class="card">
@@ -1512,6 +1535,7 @@
     await loadWorks();
     await loadGunsyncVideo();
     await loadSiteLogo();
+    await loadAppIcons();
     await loadSiteOg();
     await loadDiscountServiceOptions();
     await loadDiscounts();
@@ -1726,6 +1750,79 @@ orderStatusFilter.addEventListener(
     }).join("");
   }
 
+
+  // =========================
+  // 前台／後台 App Logo
+  // =========================
+
+  const APP_ICON_BUCKET = "works";
+  const FRONT_APP_ICON_PATH = "app-icons/front.png";
+  const ADMIN_APP_ICON_PATH = "app-icons/admin.png";
+
+  async function loadManagedAppIcon(path, previewId, alt) {
+    const preview = document.getElementById(previewId);
+    if (!preview) return;
+    const { data } = supabaseClient.storage.from(APP_ICON_BUCKET).getPublicUrl(path);
+    const url = data?.publicUrl ? data.publicUrl + "?v=" + Date.now() : "";
+    preview.innerHTML = url
+      ? '<div class="site-logo-preview"><img src="' + escapeAttribute(url) + '" alt="' + escapeAttribute(alt) + '" style="width:112px;height:112px;max-width:112px;max-height:112px;object-fit:contain;border-radius:18px;"></div>'
+      : '<div class="empty">目前尚未設定圖示。</div>';
+    const img = preview.querySelector("img");
+    if (img) img.addEventListener("error", () => {
+      preview.innerHTML = '<div class="empty">尚未上傳自訂圖示，手機 App 會使用預設 Logo。</div>';
+    }, { once: true });
+  }
+
+  async function loadAppIcons() {
+    await Promise.all([
+      loadManagedAppIcon(FRONT_APP_ICON_PATH, "frontAppIconPreview", "前台 App Logo"),
+      loadManagedAppIcon(ADMIN_APP_ICON_PATH, "adminAppIconPreview", "後台 App Logo")
+    ]);
+  }
+
+  async function uploadManagedAppIcon(fileInputId, buttonId, statusId, path, label) {
+    const file = document.getElementById(fileInputId)?.files?.[0];
+    const button = document.getElementById(buttonId);
+    const status = document.getElementById(statusId);
+    if (!file) {
+      status.textContent = "請先選擇 PNG 圖片。";
+      return;
+    }
+    if (file.type !== "image/png") {
+      status.textContent = "只接受 PNG 圖片。";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      status.textContent = "圖片不能超過 5MB。";
+      return;
+    }
+
+    button.disabled = true;
+    status.textContent = "上傳中……";
+    try {
+      const { error } = await supabaseClient.storage.from(APP_ICON_BUCKET).upload(path, file, {
+        upsert: true,
+        contentType: "image/png",
+        cacheControl: "0"
+      });
+      if (error) throw error;
+      status.textContent = "✓ " + label + " 已更新。若手機桌面仍顯示舊圖示，請移除舊 App 捷徑後重新加入。";
+      document.getElementById(fileInputId).value = "";
+      await loadAppIcons();
+    } catch (error) {
+      console.error(error);
+      status.textContent = "✕ 上傳失敗：" + (error.message || "請稍後再試。");
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  document.getElementById("uploadFrontAppIconBtn")?.addEventListener("click", () =>
+    uploadManagedAppIcon("frontAppIconFile", "uploadFrontAppIconBtn", "frontAppIconStatus", FRONT_APP_ICON_PATH, "前台 App Logo")
+  );
+  document.getElementById("uploadAdminAppIconBtn")?.addEventListener("click", () =>
+    uploadManagedAppIcon("adminAppIconFile", "uploadAdminAppIconBtn", "adminAppIconStatus", ADMIN_APP_ICON_PATH, "後台 App Logo")
+  );
 
   // =========================
   // 網站 Logo
@@ -2546,6 +2643,7 @@ function createOrderHTML(order) {
   loadWorks();
   loadGunsyncVideo();
   loadSiteLogo();
+  loadAppIcons();
   loadSiteOg();
   loadDiscounts();
   loadCoupons();
