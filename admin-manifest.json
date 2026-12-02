@@ -11,7 +11,7 @@
   "theme_color": "#07070b",
   "icons": [
     {
-      "src": "https://qtceqmnbeobsndpwnisf.supabase.co/storage/v1/object/public/works/app-icons/admin.png",
+      "src": "/api/app-icon?app=admin",
       "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "any"
