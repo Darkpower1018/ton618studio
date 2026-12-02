@@ -1,4 +1,4 @@
-const ADMIN_CACHE = "ton618-admin-shell-v1";
+const ADMIN_CACHE = "ton618-admin-shell-v2";
 
 self.addEventListener("install", event => {
   event.waitUntil(self.skipWaiting());
@@ -21,8 +21,8 @@ self.addEventListener("push", event => {
   }
   event.waitUntil(self.registration.showNotification(payload.title || "TON618 Studio 管理通知", {
     body: payload.body || "你有一筆新的管理通知。",
-    icon: "/admin-app-icon.svg",
-    badge: "/admin-app-icon.svg",
+    icon: "https://qtceqmnbeobsndpwnisf.supabase.co/storage/v1/object/public/works/app-icons/admin.png",
+    badge: "https://qtceqmnbeobsndpwnisf.supabase.co/storage/v1/object/public/works/app-icons/admin.png",
     tag: payload.tag || "ton618-admin-notification",
     data: { url: payload.url || "/admin-app/orders" },
     renotify: true
