@@ -25,6 +25,10 @@
       "destination": "/admin.html?page=settings"
     },
     {
+      "source": "/admin-app/app-icons",
+      "destination": "/admin.html?page=appicons"
+    },
+    {
       "source": "/orders.html",
       "destination": "/admin.html?page=orders"
     },
