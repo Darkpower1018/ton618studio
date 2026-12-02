@@ -766,6 +766,7 @@
       <a href="/admin-app/discounts">🎟 優惠</a>
       <a href="/admin-app/works">🎬 作品</a>
       <a href="/admin-app/settings">⚙️ 網站設定</a>
+      <a href="/admin-app/app-icons">🖼 App Logo</a>
     </nav>
 
     <div id="adminHomePanel" class="admin-home-preview" style="margin-top:30px;">
@@ -2972,7 +2973,8 @@ function applyAdminPageMode() {
     services: document.getElementById("servicesSection"),
     discounts: document.getElementById("discountSection"),
     works: document.getElementById("worksSection"),
-    settings: document.getElementById("siteSettingsSection")
+    settings: document.getElementById("siteSettingsSection"),
+    appicons: document.getElementById("siteSettingsSection")
   };
 
   Object.entries(sections).forEach(([key, section]) => {
@@ -2984,7 +2986,8 @@ function applyAdminPageMode() {
     services: ["服務與分類管理", "能量工作室｜服務管理"],
     discounts: ["會員優惠管理", "能量工作室｜優惠管理"],
     works: ["作品管理", "能量工作室｜作品管理"],
-    settings: ["網站內容與設定", "能量工作室｜網站設定"]
+    settings: ["網站內容與設定", "能量工作室｜網站設定"],
+    appicons: ["App Logo 管理", "能量工作室｜前台與後台 App 圖示"]
   };
 
   const title = titles[adminPage];
@@ -2997,6 +3000,11 @@ function applyAdminPageMode() {
 }
 
 applyAdminPageMode();
+if (adminPage === "appicons") {
+  window.addEventListener("load", () => {
+    document.querySelector(".app-icon-manager")?.scrollIntoView({ behavior: "instant", block: "start" });
+  });
+}
 
 // 檢查目前登入狀態
 // =========================
