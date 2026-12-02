@@ -11,7 +11,7 @@
   "theme_color": "#000000",
   "icons": [
     {
-      "src": "https://qtceqmnbeobsndpwnisf.supabase.co/storage/v1/object/public/works/app-icons/front.png",
+      "src": "/api/app-icon?app=front",
       "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "any maskable"
