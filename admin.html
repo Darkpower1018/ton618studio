@@ -858,6 +858,26 @@
     </section>
     
 
+    <section class="admin-section" id="pubgmOrderControlSection">
+      <h2>PUBGM 代打接單控制</h2>
+      <div class="card" style="display:grid;gap:16px;">
+        <p class="description" style="margin:0;">排位上分與巔峰賽上分可以獨立暫停。暫停只會阻止新訂單，不會取消已接單或已付款的訂單；免費預約不受影響。</p>
+        <div class="card" style="padding:18px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <strong>排位上分</strong><span id="pubgmRankStatus" class="subtitle">讀取狀態中……</span>
+          </div>
+          <button type="button" class="primary-btn" id="togglePubgmRankBtn" style="margin-top:12px;" disabled>讀取中……</button>
+        </div>
+        <div class="card" style="padding:18px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <strong>巔峰賽上分</strong><span id="pubgmPeakStatus" class="subtitle">讀取狀態中……</span>
+          </div>
+          <button type="button" class="primary-btn" id="togglePubgmPeakBtn" style="margin-top:12px;" disabled>讀取中……</button>
+        </div>
+        <div class="status" id="pubgmOrderControlMessage" aria-live="polite"></div>
+      </div>
+    </section>
+
 <section class="discount-manager admin-section" id="discountSection">
   <h2>會員優惠管理</h2>
   <div class="card">
@@ -1471,6 +1491,74 @@
   });
 
   // =========================
+  // PUBGM 代打接單控制
+  // =========================
+  const pubgmControlMessage = document.getElementById("pubgmOrderControlMessage");
+  const pubgmControls = {
+    rank: { status: document.getElementById("pubgmRankStatus"), button: document.getElementById("togglePubgmRankBtn"), label: "排位上分", accepting: false },
+    peak: { status: document.getElementById("pubgmPeakStatus"), button: document.getElementById("togglePubgmPeakBtn"), label: "巔峰賽上分", accepting: false }
+  };
+
+  function renderPubgmControl(key) {
+    const item = pubgmControls[key];
+    if (!item) return;
+    item.status.textContent = item.accepting ? "🟢 接單中" : "🔴 已暫停新訂單";
+    item.button.textContent = item.accepting ? "暫停接單" : "恢復接單";
+    item.button.style.background = item.accepting ? "rgba(255,90,110,.12)" : "#8d6be8";
+    item.button.style.border = item.accepting ? "1px solid rgba(255,110,130,.4)" : "0";
+    item.button.disabled = false;
+  }
+
+  async function loadPubgmOrderControls() {
+    Object.values(pubgmControls).forEach(item => { item.button.disabled = true; item.button.textContent = "讀取中……"; });
+    pubgmControlMessage.textContent = "";
+    try {
+      const response = await fetch("/api/pubgm-order-control", { cache: "no-store" });
+      const result = await response.json();
+      if (!response.ok || result.configured !== true) throw new Error(result.error || "接單設定尚未初始化。");
+      pubgmControls.rank.accepting = result.rankAccepting === true;
+      pubgmControls.peak.accepting = result.peakAccepting === true;
+      renderPubgmControl("rank");
+      renderPubgmControl("peak");
+    } catch (error) {
+      Object.values(pubgmControls).forEach(item => { item.status.textContent = "⚠️ 無法讀取設定"; item.button.textContent = "暫不可操作"; item.button.disabled = true; });
+      pubgmControlMessage.textContent = "接單控制尚未完成資料庫設定，為避免誤接新單，PUBGM 新訂單會暫時關閉。請先執行 supabase/pubgm_order_controls.sql。";
+    }
+  }
+
+  async function setPubgmOrderControl(key) {
+    const item = pubgmControls[key];
+    if (!item || item.button.disabled) return;
+    const nextValue = !item.accepting;
+    const action = nextValue ? "恢復" : "暫停";
+    if (!confirm("確定要" + action + item.label + "的新訂單嗎？")) return;
+    item.button.disabled = true;
+    item.button.textContent = action + "中……";
+    pubgmControlMessage.textContent = "";
+    try {
+      const session = (await supabaseClient.auth.getSession()).data.session;
+      if (!session?.access_token) throw new Error("登入狀態已失效，請重新登入。");
+      const response = await fetch("/api/pubgm-order-control", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token },
+        body: JSON.stringify({ service: key, accepting: nextValue })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "更新失敗。");
+      item.accepting = result.accepting === true;
+      renderPubgmControl(key);
+      pubgmControlMessage.textContent = "✓ " + item.label + (item.accepting ? "已恢復接單。" : "已暫停新訂單。");
+    } catch (error) {
+      pubgmControlMessage.textContent = "✕ 更新失敗：" + error.message;
+      item.button.disabled = false;
+      renderPubgmControl(key);
+    }
+  }
+
+  pubgmControls.rank.button?.addEventListener("click", () => setPubgmOrderControl("rank"));
+  pubgmControls.peak.button?.addEventListener("click", () => setPubgmOrderControl("peak"));
+
+  // =========================
   // 登入
   // =========================
 
@@ -1533,6 +1621,7 @@
 
     await loadOrders();
     await loadServices();
+    await loadPubgmOrderControls();
     await loadWorks();
     await loadGunsyncVideo();
     await loadSiteLogo();
