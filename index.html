@@ -24,6 +24,7 @@
 <meta name="twitter:image" content="https://qtceqmnbeobsndpwnisf.supabase.co/storage/v1/object/public/works/site/og-image">
 
 <style>
+#customerDiscordIdWrap[hidden], .coupon-box[hidden], #couponStatus[hidden]{display:none!important;}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:#030206;color:#f5f1fb;font-family:Arial,"Noto Sans TC",sans-serif;overflow-x:hidden}
@@ -1436,12 +1437,12 @@ function updatePubgmFormFields() {
   const wrap = document.getElementById("customerDiscordIdWrap");
   const input = document.getElementById("customerDiscordId");
   const isPubgm = isPubgmSelection(serviceSelect?.value || "");
-  if (wrap) wrap.hidden = !isPubgm;
+  if (wrap) { wrap.hidden = !isPubgm; wrap.style.display = isPubgm ? "grid" : "none"; }
   if (input) { input.required = isPubgm; if (!isPubgm) input.value = ""; }
   const couponBox = document.querySelector(".coupon-box");
   const couponStatusBox = document.getElementById("couponStatus");
-  if (couponBox) couponBox.hidden = isPubgm;
-  if (couponStatusBox) couponStatusBox.hidden = isPubgm;
+  if (couponBox) { couponBox.hidden = isPubgm; couponBox.style.display = isPubgm ? "none" : ""; }
+  if (couponStatusBox) { couponStatusBox.hidden = isPubgm; couponStatusBox.style.display = isPubgm ? "none" : ""; }
 }
 serviceSelect?.addEventListener("change", async () => {
   updatePubgmFormFields();
