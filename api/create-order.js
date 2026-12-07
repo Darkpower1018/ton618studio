@@ -124,6 +124,16 @@ export default async function handler(req, res) {
       return json(res, 400, { error: "服務套餐無效或已停用。" });
     }
 
+    const boostSource = String(selected.service || "") + " " + String(selected.package || "");
+    const boostType = /巔峰賽上分|PUBGM\\s*PEAK|每\\s*100\\s*積分/i.test(boostSource)
+      ? "peak"
+      : /排位上分|PUBGM\\s*RANK|每級段位差距/i.test(boostSource)
+        ? "rank"
+        : null;
+    if (boostType && !/^\\d{17,20}$/.test(customerDiscordId)) {
+      return json(res, 400, { error: "PUBGM 代打訂單必須填寫正確的 Discord 使用者 ID（17–20 位數字）。" });
+    }
+
     // PUBG Mobile 由打手在 Discord 私人訂單頻道報價；提交需求時不計價、不收款。
     const isPubgmBoostOrder = Boolean(boostType);
 
