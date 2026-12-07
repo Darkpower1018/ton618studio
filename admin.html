@@ -1514,7 +1514,7 @@
     Object.values(pubgmControls).forEach(item => { item.button.disabled = true; item.button.textContent = "讀取中……"; });
     pubgmControlMessage.textContent = "";
     try {
-      const response = await fetch("/api/pubgm-order-control", { cache: "no-store" });
+      const response = await fetch("https://qtceqmnbeobsndpwnisf.supabase.co/functions/v1/pubgm-order-control", { headers: { "apikey": SUPABASE_PUBLISHABLE_KEY }, cache: "no-store" });
       const result = await response.json();
       if (!response.ok || result.configured !== true) throw new Error(result.error || "接單設定尚未初始化。");
       pubgmControls.rank.accepting = result.rankAccepting === true;
@@ -1523,7 +1523,7 @@
       renderPubgmControl("peak");
     } catch (error) {
       Object.values(pubgmControls).forEach(item => { item.status.textContent = "⚠️ 無法讀取設定"; item.button.textContent = "暫不可操作"; item.button.disabled = true; });
-      pubgmControlMessage.textContent = "接單控制尚未完成資料庫設定，為避免誤接新單，PUBGM 新訂單會暫時關閉。請先執行 supabase/pubgm_order_controls.sql。";
+      pubgmControlMessage.textContent = "無法連線至 PUBGM 接單控制服務。為避免誤接新單，系統會暫時關閉 PUBGM 新訂單。";
     }
   }
 
@@ -1539,9 +1539,9 @@
     try {
       const session = (await supabaseClient.auth.getSession()).data.session;
       if (!session?.access_token) throw new Error("登入狀態已失效，請重新登入。");
-      const response = await fetch("/api/pubgm-order-control", {
+      const response = await fetch("https://qtceqmnbeobsndpwnisf.supabase.co/functions/v1/pubgm-order-control", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token },
+        headers: { "Content-Type": "application/json", "apikey": SUPABASE_PUBLISHABLE_KEY, "Authorization": "Bearer " + session.access_token },
         body: JSON.stringify({ service: key, accepting: nextValue })
       });
       const result = await response.json();
