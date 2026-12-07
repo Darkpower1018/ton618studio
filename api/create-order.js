@@ -18,7 +18,7 @@ function calculatePubgmQuote(type, boost, pricing) {
   const season = pubgmSeasonMultiplier(type === "rank" ? pricing.rank_season_end : pricing.peak_season_end, multipliers);
   let base, units, description, packageName;
   if (type === "rank") {
-    const tiers = ["青銅","白銀","黃金","白金","鑽石","皇冠","王牌","王牌大師","王牌統治者","戰神"];
+    const tiers = ["青銅 V","青銅 IV","青銅 III","青銅 II","青銅 I","白銀 V","白銀 IV","白銀 III","白銀 II","白銀 I","黃金 V","黃金 IV","黃金 III","黃金 II","黃金 I","白金 V","白金 IV","白金 III","白金 II","白金 I","鑽石 V","鑽石 IV","鑽石 III","鑽石 II","鑽石 I","皇冠 V","皇冠 IV","皇冠 III","皇冠 II","皇冠 I","王牌 1 星","王牌 2 星","王牌 3 星","王牌 4 星","王牌 5 星","王牌大師 6 星","王牌大師 7 星","王牌大師 8 星","王牌大師 9 星","王牌大師 10 星","王牌統治者 11 星","王牌統治者 12 星","王牌統治者 13 星","王牌統治者 14 星","王牌統治者 15 星","戰神"];
     const from = tiers.indexOf(String(boost?.currentRank || ""));
     const to = tiers.indexOf(String(boost?.targetRank || ""));
     if (from < 0 || to < 0 || to <= from) throw new Error("請選擇有效且高於目前段位的目標段位。");
