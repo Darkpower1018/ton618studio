@@ -1190,7 +1190,7 @@ async function loadServices() {
                 <label>目標巔峰積分<input type="number" min="1" step="1" value="100" data-pubgm-type="peak" data-pubgm-field="targetPoints" placeholder="輸入目標積分"></label>
               `}
               <div class="pubgm-quote" data-pubgm-quote="${boostType}" style="margin:14px 0;padding:14px;border:1px solid rgba(190,150,255,.25);border-radius:12px;background:rgba(100,70,150,.10);">請選擇${isRank ? "目前段位及目標段位" : "目前積分及目標積分"}以計算價格。</div>
-              <button type="button" data-service="${escapeAttribute(serviceValue)}" data-pubgm-type="${boostType}" data-pubgm-quote-button="${boostType}" ${canOrder ? "" : "disabled"} style="${canOrder ? "" : "opacity:.55;cursor:not-allowed;"}">${canOrder ? "選擇此代打服務" : (!accepting ? "暫停接單" : "測試階段｜暫不開放下單")}</button>
+              <button type="button" data-service="${escapeAttribute(serviceValue)}" data-pubgm-type="${boostType}" data-pubgm-quote-button="${boostType}" data-pubgm-order-enabled="${canOrder ? "true" : "false"}" disabled style="${canOrder ? "opacity:.75;cursor:not-allowed;" : "opacity:.55;cursor:not-allowed;"}">${canOrder ? "請先計算報價" : (!accepting ? "暫停接單" : "測試階段｜暫不開放下單")}</button>
               <p class="service-description">${escapeHtml(item?.description || "價格會按目前進度、目標及賽季剩餘時間即時計算。")}</p>
             </div>
           </div>`;
@@ -1264,6 +1264,8 @@ async function loadServices() {
       ).join("") +
       `<a href="#works">作品</a><a href="#order">下單</a><a href="#lookup">查詢訂單</a>`;
   }
+  if (document.querySelector('[data-pubgm-quote="rank"]')) updatePubgmCardQuote("rank");
+  if (document.querySelector('[data-pubgm-quote="peak"]')) updatePubgmCardQuote("peak");
 }
 
 function slugify(value) {
@@ -1404,6 +1406,9 @@ let selectedPubgmBoost = null;
 async function updatePubgmCardQuote(type) {
   const card = document.querySelector(`[data-pubgm-quote="${type}"]`);
   if (!card) return;
+  selectedPubgmBoost = null;
+  const chooseButton = document.querySelector(`[data-pubgm-quote-button="${type}"]`);
+  if (chooseButton) { chooseButton.disabled = true; chooseButton.textContent = "正在計算報價……"; }
   const fields = Array.from(document.querySelectorAll(`[data-pubgm-type="${type}"][data-pubgm-field]`));
   const boost = Object.fromEntries(fields.map(field => [field.dataset.pubgmField, type === "peak" ? Number(field.value) : field.value]));
   card.textContent = "正在計算報價……";
@@ -1413,9 +1418,11 @@ async function updatePubgmCardQuote(type) {
     if (!response.ok) throw new Error(result.error || "暫時無法報價。");
     card.innerHTML = `預估價格：<strong>HKD ${Number(result.price).toFixed(2)}</strong><br>基礎單價：HKD ${Number(result.basePrice).toFixed(2)} × ${result.units} 個單位<br>賽季倍率：×${result.multiplier}（剩餘約 ${result.daysRemaining} 天）`;
     card.dataset.quote = JSON.stringify({price:result.price,boost});
+    if (chooseButton && chooseButton.dataset.pubgmOrderEnabled === "true") { chooseButton.disabled = false; chooseButton.textContent = "選擇此代打服務"; chooseButton.style.opacity = "1"; chooseButton.style.cursor = "pointer"; }
   } catch(error) {
     card.textContent = error.message;
     card.dataset.quote = "";
+    if (chooseButton) { chooseButton.disabled = true; chooseButton.textContent = error.message.includes("不足 5 天") ? "賽季尾聲｜停止接單" : "暫時無法報價"; }
   }
 }
 document.addEventListener("change", event => {
