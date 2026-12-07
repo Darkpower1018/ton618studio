@@ -721,6 +721,7 @@ async function getPubgmOrderStatus() {
     pubgmOrderStatusCache = {
       rankAccepting: result.rankAccepting === true,
       peakAccepting: result.peakAccepting === true,
+      pricing: result.pricing || null,
       unavailable: false
     };
   } catch (error) {
@@ -1080,7 +1081,7 @@ async function loadServices() {
   }
 
   const pubgmStatus = await getPubgmOrderStatus();
-  const visibleServices = (data || []).filter(item => (item.active || ["排位上分", "巔峰賽上分"].includes(item.service)) && isPubgmServiceAccepting(item.service, pubgmStatus));
+  const visibleServices = (data || []).filter(item => item.active || ["排位上分", "巔峰賽上分"].includes(item.service));
   const pausedPubgmServices = (data || []).filter(item => !isPubgmServiceAccepting(item.service, pubgmStatus));
   const categories = [];
   for (const item of visibleServices) {
@@ -1165,6 +1166,35 @@ async function loadServices() {
       const displayTags = categoryTags.length ? categoryTags : m.tags;
       const anchor = "service-" + slugify(category);
       const isGunsync = /GUN\s*SYNC|GUNSYNC/i.test(String(category)) || String(category).includes("綠幕");
+
+      if (category === "排位上分" || category === "巔峰賽上分") {
+        const item = items[0];
+        const isRank = category === "排位上分";
+        const boostType = isRank ? "rank" : "peak";
+        const accepting = isPubgmServiceAccepting(category, pubgmStatus);
+        const canOrder = Boolean(item?.active && accepting);
+        const serviceValue = item ? `${item.service}｜${item.package} HKD ${item.price}` : "";
+        const tiers = ["青銅","白銀","黃金","白金","鑽石","皇冠","王牌","王牌大師","王牌統治者","戰神"];
+        const tierOptions = tiers.map((tier,index) => `<option value="${tier}" ${index===0?"selected":""}>${tier}</option>`).join("");
+        return `
+          <div id="${anchor}" class="service-block pubgm-service-block">
+            <div class="service-head"><div><div class="num">${m.code}</div><div class="icon">${m.icon}</div><h3>${escapeHtml(category)}</h3><p class="muted">${escapeHtml(categoryDescription)}</p><div class="tags">${displayTags.map(tag => `<span class="tag">${escapeHtml(tag)}</span>`).join("")}</div></div></div>
+            <div class="price pubgm-price-card">
+              <small>PUBG MOBILE BOOSTING</small>
+              <h3>${isRank ? "選擇段位" : "選擇積分目標"}</h3>
+              ${isRank ? `
+                <label>目前段位<select data-pubgm-type="rank" data-pubgm-field="currentRank">${tierOptions}</select></label>
+                <label>目標段位<select data-pubgm-type="rank" data-pubgm-field="targetRank">${tiers.slice(1).map(tier=>`<option value="${tier}">${tier}</option>`).join("")}</select></label>
+              ` : `
+                <label>目前巔峰積分<input type="number" min="0" step="1" value="0" data-pubgm-type="peak" data-pubgm-field="currentPoints" placeholder="輸入目前積分"></label>
+                <label>目標巔峰積分<input type="number" min="1" step="1" value="100" data-pubgm-type="peak" data-pubgm-field="targetPoints" placeholder="輸入目標積分"></label>
+              `}
+              <div class="pubgm-quote" data-pubgm-quote="${boostType}" style="margin:14px 0;padding:14px;border:1px solid rgba(190,150,255,.25);border-radius:12px;background:rgba(100,70,150,.10);">請選擇${isRank ? "目前段位及目標段位" : "目前積分及目標積分"}以計算價格。</div>
+              <button type="button" data-service="${escapeAttribute(serviceValue)}" data-pubgm-type="${boostType}" data-pubgm-quote-button="${boostType}" ${canOrder ? "" : "disabled"} style="${canOrder ? "" : "opacity:.55;cursor:not-allowed;"}">${canOrder ? "選擇此代打服務" : (!accepting ? "暫停接單" : "測試階段｜暫不開放下單")}</button>
+              <p class="service-description">${escapeHtml(item?.description || "價格會按目前進度、目標及賽季剩餘時間即時計算。")}</p>
+            </div>
+          </div>`;
+      }
 
       return `
         <div id="${anchor}" class="service-block ${category === "編曲" ? "music-block" : ""} ${isGunsync ? "gunsync-block" : ""}">
@@ -1370,6 +1400,36 @@ const submitButton = document.getElementById("submitBtn");
 
 
 /* 點擊價格套餐 → 自動選擇服務並滑到下單區 */
+let selectedPubgmBoost = null;
+async function updatePubgmCardQuote(type) {
+  const card = document.querySelector(`[data-pubgm-quote="${type}"]`);
+  if (!card) return;
+  const fields = Array.from(document.querySelectorAll(`[data-pubgm-type="${type}"][data-pubgm-field]`));
+  const boost = Object.fromEntries(fields.map(field => [field.dataset.pubgmField, type === "peak" ? Number(field.value) : field.value]));
+  card.textContent = "正在計算報價……";
+  try {
+    const response = await fetch("/api/create-order", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"quote",boostType:type,boost})});
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "暫時無法報價。");
+    card.innerHTML = `預估價格：<strong>HKD ${Number(result.price).toFixed(2)}</strong><br>基礎單價：HKD ${Number(result.basePrice).toFixed(2)} × ${result.units} 個單位<br>賽季倍率：×${result.multiplier}（剩餘約 ${result.daysRemaining} 天）`;
+    card.dataset.quote = JSON.stringify({price:result.price,boost});
+  } catch(error) {
+    card.textContent = error.message;
+    card.dataset.quote = "";
+  }
+}
+document.addEventListener("change", event => {
+  const field = event.target.closest("[data-pubgm-type][data-pubgm-field]");
+  if (field) updatePubgmCardQuote(field.dataset.pubgmType);
+});
+document.addEventListener("click", event => { 
+  const field = event.target.closest("[data-pubgm-quote-button]");
+  if (field) {
+    const type = field.dataset.pubgmQuoteButton;
+    const quote = document.querySelector(`[data-pubgm-quote="${type}"]`);
+    if (quote?.dataset.quote) selectedPubgmBoost = { type, ...JSON.parse(quote.dataset.quote).boost };
+  }
+});
 
 document.addEventListener("click", event => {
   const button = event.target.closest("[data-service]");
@@ -1519,7 +1579,8 @@ orderForm.addEventListener("submit", async event => {
         details,
         materials,
         materialPath,
-        couponCode
+        couponCode,
+        boost: selectedPubgmBoost
       })
     });
 
@@ -1542,6 +1603,7 @@ orderForm.addEventListener("submit", async event => {
     `;
 
     orderForm.reset();
+    selectedPubgmBoost = null;
 
     requestAnimationFrame(() => {
       statusText.scrollIntoView({
