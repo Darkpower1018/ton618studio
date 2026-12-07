@@ -126,9 +126,10 @@ export default async function handler(req, res) {
     }
 
     const services = await servicesResponse.json();
-    const selected = services.find(
-      item => `${item.service}｜${item.package} HKD $${item.price}` === service
-    );
+    const selected = services.find(item => {
+      const base = `${item.service}｜${item.package} HKD `;
+      return service === base + `${item.price}` || service === base + `${item.price}`;
+    });
 
     if (!selected) {
       return json(res, 400, { error: "服務套餐無效或已停用。" });
