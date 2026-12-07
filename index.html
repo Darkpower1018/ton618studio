@@ -733,26 +733,6 @@ const supabaseClient = window.supabase.createClient(
 );
 
 let pubgmOrderStatusCache = null;
-async function getPubgmOrderStatus() {
-  if (pubgmOrderStatusCache) return pubgmOrderStatusCache;
-  try {
-    const response = await fetch("https://qtceqmnbeobsndpwnisf.supabase.co/functions/v1/pubgm-order-control", { headers: { "apikey": SUPABASE_PUBLISHABLE_KEY }, cache: "no-store" });
-    const result = await response.json();
-    if (!response.ok || result.configured !== true) throw new Error(result.error || "PUBGM 接單設定未初始化");
-    pubgmOrderStatusCache = {
-      rankAccepting: result.rankAccepting === true,
-      peakAccepting: result.peakAccepting === true,
-      rankAutoPaused: result.rankAutoPaused === true,
-      peakAutoPaused: result.peakAutoPaused === true,
-      pricing: result.pricing || null,
-      unavailable: false
-    };
-  } catch (error) {
-    console.warn("PUBGM 接單狀態無法讀取，暫時關閉新訂單：", error);
-    pubgmOrderStatusCache = { rankAccepting: false, peakAccepting: false, unavailable: true };
-  }
-  return pubgmOrderStatusCache;
-}
 function getPubgmBoostType(serviceName, packageName = "") {
   const value = String(serviceName || "") + " " + String(packageName || "");
   if (/巔峰賽上分|PUBGM\s*PEAK|每\s*100\s*積分/i.test(value)) return "peak";
@@ -761,12 +741,6 @@ function getPubgmBoostType(serviceName, packageName = "") {
 }
 function isPubgmCategory(serviceName, items = []) {
   return Boolean(getPubgmBoostType(serviceName, items.map(item => item.package).join(" "))) || /PUBG|PUBGM|代打/i.test(String(serviceName || ""));
-}
-function isPubgmServiceAccepting(serviceName, status, items = []) {
-  const type = getPubgmBoostType(serviceName, items.map(item => item.package).join(" "));
-  if (type === "peak") return status.peakAccepting && !status.peakAutoPaused;
-  if (type === "rank") return status.rankAccepting && !status.rankAutoPaused;
-  return true;
 }
 function isPubgmSelection(value) {
   const parts = String(value || "").split("｜");
@@ -1121,9 +1095,7 @@ async function loadServices() {
     return;
   }
 
-  const pubgmStatus = await getPubgmOrderStatus();
-  const visibleServices = (data || []).filter(item => item.active || isPubgmCategory(item.service, [item]));
-  const pausedPubgmServices = (data || []).filter(item => isPubgmCategory(item.service, [item]) && !isPubgmServiceAccepting(item.service, pubgmStatus, [item]));
+  const visibleServices = (data || []).filter(item => item.active);
   const categories = [];
   for (const item of visibleServices) {
     if (item.service && !categories.includes(item.service)) {
@@ -1193,10 +1165,7 @@ async function loadServices() {
 
   const container = document.getElementById("serviceCategories");
   if (container) {
-    const pausedNotice = pausedPubgmServices.length
-      ? '<div class="service-block" style="grid-template-columns:1fr;min-height:0;margin-bottom:18px;"><div class="service-head"><h3>PUBGM 代打暫停接單</h3><p class="muted">' + escapeHtml([...new Set(pausedPubgmServices.map(item => item.service))].join("、")) + '目前暫停接受新訂單，請稍後再查看。免費預約功能不受影響。</p></div></div>'
-      : '';
-    container.innerHTML = pausedNotice + categories.map((category, categoryIndex) => {
+    container.innerHTML = categories.map((category, categoryIndex) => {
       const m = meta[category] || fallbackMeta;
       const items = visibleServices.filter(item => item.service === category);
       const categoryDescription = items.find(item => item.category_description?.trim())?.category_description?.trim() || m.description;
@@ -1210,8 +1179,7 @@ async function loadServices() {
 
       if (isPubgmCategory(category, items)) {
         const item = items[0];
-        const accepting = isPubgmServiceAccepting(category, pubgmStatus, items);
-        const canOrder = Boolean(item?.active && accepting);
+        const canOrder = Boolean(item?.active);
         const serviceValue = item ? `${item.service}｜${item.package} HKD $${item.price}` : "";
         return `
           <div id="${anchor}" class="service-block">
@@ -1225,7 +1193,7 @@ async function loadServices() {
               <div class="num">PUBG MOBILE BOOSTING</div>
               <h4 style="margin:14px 0;">進 Discord 伺服器跟打手溝通</h4>
               <p class="service-description">由打手了解你的需求並提供報價；你確認價格後，才會進入 TON618 Studio 付款流程。</p>
-              <button type="button" data-service="${escapeAttribute(serviceValue)}" ${canOrder ? "" : "disabled"}>${canOrder ? "提交代打需求 ↗" : (!accepting ? "暫停接單" : "暫未開放")}</button>
+              <button type="button" data-service="${escapeAttribute(serviceValue)}" ${canOrder ? "" : "disabled"}>${canOrder ? "提交代打需求 ↗" : "暫未開放"}</button>
             </div>
           </div>`;
       }
@@ -1403,15 +1371,7 @@ detectVisitorCurrency();
     <option value="">選擇服務</option>
   `;
 
-  const pubgmStatus = await getPubgmOrderStatus();
-  const availableServices = (data || []).filter(item => isPubgmServiceAccepting(item.service, pubgmStatus, [item]));
-
-  if (pubgmStatus.unavailable) {
-    const warning = document.createElement("option");
-    warning.disabled = true;
-    warning.textContent = "PUBGM 代打目前暫停新訂單（設定尚未就緒）";
-    serviceSelect.appendChild(warning);
-  }
+  const availableServices = data || [];
 
   availableServices.forEach(item => {
 
