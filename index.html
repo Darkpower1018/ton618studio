@@ -711,6 +711,32 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_PUBLISHABLE_KEY
 );
 
+let pubgmOrderStatusCache = null;
+async function getPubgmOrderStatus() {
+  if (pubgmOrderStatusCache) return pubgmOrderStatusCache;
+  try {
+    const response = await fetch("/api/pubgm-order-control", { cache: "no-store" });
+    const result = await response.json();
+    if (!response.ok || result.configured !== true) throw new Error(result.error || "PUBGM 接單設定未初始化");
+    pubgmOrderStatusCache = {
+      rankAccepting: result.rankAccepting === true,
+      peakAccepting: result.peakAccepting === true,
+      unavailable: false
+    };
+  } catch (error) {
+    console.warn("PUBGM 接單狀態無法讀取，暫時關閉新訂單：", error);
+    pubgmOrderStatusCache = { rankAccepting: false, peakAccepting: false, unavailable: true };
+  }
+  return pubgmOrderStatusCache;
+}
+function isPubgmServiceAccepting(serviceName, status) {
+  const name = String(serviceName || "");
+  if (name.includes("巔峰賽上分")) return status.peakAccepting;
+  if (name.includes("排位上分")) return status.rankAccepting;
+  return true;
+}
+
+
 let currentUser = null;
 let currentProfile = null;
 let currentDiscount = null;
@@ -1054,8 +1080,11 @@ async function loadServices() {
     return;
   }
 
+  const pubgmStatus = await getPubgmOrderStatus();
+  const visibleServices = (data || []).filter(item => isPubgmServiceAccepting(item.service, pubgmStatus));
+  const pausedPubgmServices = (data || []).filter(item => !isPubgmServiceAccepting(item.service, pubgmStatus));
   const categories = [];
-  for (const item of (data || [])) {
+  for (const item of visibleServices) {
     if (item.service && !categories.includes(item.service)) {
       categories.push(item.service);
     }
@@ -1121,9 +1150,12 @@ async function loadServices() {
 
   const container = document.getElementById("serviceCategories");
   if (container) {
-    container.innerHTML = categories.map((category, categoryIndex) => {
+    const pausedNotice = pausedPubgmServices.length
+      ? '<div class="service-block" style="grid-template-columns:1fr;min-height:0;margin-bottom:18px;"><div class="service-head"><h3>PUBGM 代打暫停接單</h3><p class="muted">' + escapeHtml([...new Set(pausedPubgmServices.map(item => item.service))].join("、")) + '目前暫停接受新訂單，請稍後再查看。免費預約功能不受影響。</p></div></div>'
+      : '';
+    container.innerHTML = pausedNotice + categories.map((category, categoryIndex) => {
       const m = meta[category] || fallbackMeta;
-      const items = data.filter(item => item.service === category);
+      const items = visibleServices.filter(item => item.service === category);
       const categoryDescription = items.find(item => item.category_description?.trim())?.category_description?.trim() || m.description;
       const categoryTags = (items[0]?.category_tags || "")
         .split(",")
@@ -1300,7 +1332,17 @@ detectVisitorCurrency();
     <option value="">選擇服務</option>
   `;
 
-  data.forEach(item => {
+  const pubgmStatus = await getPubgmOrderStatus();
+  const availableServices = (data || []).filter(item => isPubgmServiceAccepting(item.service, pubgmStatus));
+
+  if (pubgmStatus.unavailable) {
+    const warning = document.createElement("option");
+    warning.disabled = true;
+    warning.textContent = "PUBGM 代打目前暫停新訂單（設定尚未就緒）";
+    serviceSelect.appendChild(warning);
+  }
+
+  availableServices.forEach(item => {
 
     const option =
       document.createElement("option");
