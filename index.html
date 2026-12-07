@@ -1194,7 +1194,7 @@ async function loadServices() {
         const subrankOptions = ["V","IV","III","II","I"].map((level,index) => `<option value="${level}" ${index===0?"selected":""}>${level}</option>`).join("");
         const rankFields = (which) => `
           <label>${which === "current" ? "目前" : "目標"}段位<select data-pubgm-type="rank" data-pubgm-field="${which}Rank">${rankOptions}</select></label>
-          <label data-rank-subtier-wrap="${which}">${which === "current" ? "目前" : "目標"}小階<select data-pubgm-type="rank" data-pubgm-field="${which}Subtier">${subrankOptions}</select></label>
+          <label data-rank-subtier-wrap="${which}">${which === "current" ? "目前" : "目標"}選擇小階<select data-pubgm-type="rank" data-pubgm-field="${which}Subtier">${subrankOptions}</select></label>
           <label data-rank-stars-wrap="${which}" hidden>${which === "current" ? "目前" : "目標"}星數<input type="number" min="1" max="100" step="1" data-pubgm-type="rank" data-pubgm-field="${which}Stars" placeholder="輸入目前星數"></label>`;
         return `
           <div id="${anchor}" class="service-block pubgm-service-block">
