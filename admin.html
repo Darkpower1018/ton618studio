@@ -1740,7 +1740,7 @@ orderStatusFilter.addEventListener(
         </div>
         ${items.map(service => `
           <div class="service-item">
-            <div><strong>${escapeHtml(service.service)}</strong><span>${escapeHtml(service.package)}</span>
+            <div><strong>${escapeHtml(service.package)}</strong>
               <textarea class="service-description-input" data-service-id="${escapeAttribute(service.id)}" rows="2" placeholder="服務描述">${escapeHtml(service.description || "")}</textarea>
             </div>
             <div class="service-price-edit"><span>HKD $</span><input type="number" class="service-price-input" data-service-id="${escapeAttribute(service.id)}" value="${escapeAttribute(String(service.price))}" min="0" step="1"></div>
