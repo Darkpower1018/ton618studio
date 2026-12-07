@@ -1176,8 +1176,9 @@ async function loadServices() {
         const accepting = isPubgmServiceAccepting(category, pubgmStatus);
         const canOrder = Boolean(item?.active && accepting);
         const serviceValue = item ? `${item.service}｜${item.package} HKD ${item.price}` : "";
-        const tiers = ["青銅","白銀","黃金","白金","鑽石","皇冠","王牌","王牌大師","王牌統治者","戰神"];
+        const tiers = ["青銅 V","青銅 IV","青銅 III","青銅 II","青銅 I","白銀 V","白銀 IV","白銀 III","白銀 II","白銀 I","黃金 V","黃金 IV","黃金 III","黃金 II","黃金 I","白金 V","白金 IV","白金 III","白金 II","白金 I","鑽石 V","鑽石 IV","鑽石 III","鑽石 II","鑽石 I","皇冠 V","皇冠 IV","皇冠 III","皇冠 II","皇冠 I","王牌 1 星","王牌 2 星","王牌 3 星","王牌 4 星","王牌 5 星","王牌大師 6 星","王牌大師 7 星","王牌大師 8 星","王牌大師 9 星","王牌大師 10 星","王牌統治者 11 星","王牌統治者 12 星","王牌統治者 13 星","王牌統治者 14 星","王牌統治者 15 星","戰神"];
         const tierOptions = tiers.map((tier,index) => `<option value="${tier}" ${index===0?"selected":""}>${tier}</option>`).join("");
+        const targetTierOptions = tiers.slice(1).map(tier=>`<option value="${tier}">${tier}</option>`).join("");
         return `
           <div id="${anchor}" class="service-block pubgm-service-block">
             <div class="service-head"><div><div class="num">${m.code}</div><div class="icon">${m.icon}</div><h3>${escapeHtml(category)}</h3><p class="muted">${escapeHtml(categoryDescription)}</p><div class="tags">${displayTags.map(tag => `<span class="tag">${escapeHtml(tag)}</span>`).join("")}</div></div></div>
@@ -1186,7 +1187,7 @@ async function loadServices() {
               <h3>${isRank ? "選擇段位" : "選擇積分目標"}</h3>
               ${isRank ? `
                 <label>目前段位<select data-pubgm-type="rank" data-pubgm-field="currentRank">${tierOptions}</select></label>
-                <label>目標段位<select data-pubgm-type="rank" data-pubgm-field="targetRank">${tiers.slice(1).map(tier=>`<option value="${tier}">${tier}</option>`).join("")}</select></label>
+                <label>目標段位<select data-pubgm-type="rank" data-pubgm-field="targetRank">${targetTierOptions}</select></label>
               ` : `
                 <label>目前巔峰積分<input type="number" min="0" step="1" value="0" data-pubgm-type="peak" data-pubgm-field="currentPoints" placeholder="輸入目前積分"></label>
                 <label>目標巔峰積分<input type="number" min="1" step="1" value="100" data-pubgm-type="peak" data-pubgm-field="targetPoints" placeholder="輸入目標積分"></label>
