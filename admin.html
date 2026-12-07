@@ -763,7 +763,6 @@
       <a href="/admin-app/">⌂ 主頁</a>
       <a href="/admin-app/orders">📦 訂單</a>
       <a href="/admin-app/services">🛠 服務</a>
-      <a href="#pubgmOrderControlSection">🎮 PUBGM 接單</a>
       <a href="/admin-app/discounts">🎟 優惠</a>
       <a href="/admin-app/works">🎬 作品</a>
       <a href="/admin-app/settings">⚙️ 網站設定</a>
@@ -859,47 +858,7 @@
     </section>
     
 
-    <section class="admin-section" id="pubgmOrderControlSection">
-      <h2>PUBGM 代打接單控制</h2>
-      <div class="card" style="display:grid;gap:16px;">
-        <p class="description" style="margin:0;">排位上分與巔峰賽上分可以獨立暫停。暫停只會阻止新訂單，不會取消已接單或已付款的訂單；免費預約不受影響。</p>
-        <div class="card" style="padding:18px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-            <strong>排位上分</strong><span id="pubgmRankStatus" class="subtitle">讀取狀態中……</span>
-          </div>
-          <button type="button" class="primary-btn" id="togglePubgmRankBtn" style="margin-top:12px;" disabled>讀取中……</button>
-        </div>
-        <div class="card" style="padding:18px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-            <strong>巔峰賽上分</strong><span id="pubgmPeakStatus" class="subtitle">讀取狀態中……</span>
-          </div>
-          <button type="button" class="primary-btn" id="togglePubgmPeakBtn" style="margin-top:12px;" disabled>讀取中……</button>
-        </div>
-        <div class="card" style="padding:18px;display:grid;gap:12px;">
-          <strong>代打價格與賽季設定</strong>
-          <small class="description">基礎價格由你設定；前台會依客戶選擇的段位差距／積分差距，再乘上賽季剩餘時間倍率。賽季日期請使用官方公布的時間。</small>
-          <label>排位每跨一個段位小階／星級的基礎價格（HKD）<input id="pubgmRankBasePrice" type="number" min="0" step="0.01"></label>
-          <label>巔峰賽每 100 積分的基礎價格（HKD）<input id="pubgmPeakBasePrice" type="number" min="0" step="0.01"></label>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
-            <label>排位賽季開始時間<input id="pubgmRankSeasonStart" type="datetime-local"></label>
-            <label>排位賽季結束時間<input id="pubgmRankSeasonEnd" type="datetime-local"></label>
-            <label>巔峰賽季開始時間<input id="pubgmPeakSeasonStart" type="datetime-local"></label>
-            <label>巔峰賽季結束時間<input id="pubgmPeakSeasonEnd" type="datetime-local"></label>
-          </div>
-          <strong>賽季剩餘時間倍率</strong>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;">
-            <label>超過 30 天<input id="pubgmMultiplierOver30" type="number" min="1" max="10" step="0.01"></label>
-            <label>15–30 天<input id="pubgmMultiplier15to30" type="number" min="1" max="10" step="0.01"></label>
-            <label>7–14 天<input id="pubgmMultiplier7to14" type="number" min="1" max="10" step="0.01"></label>
-            <label>5–6 天<input id="pubgmMultiplier6to5" type="number" min="1" max="10" step="0.01"></label>
-          </div>
-          <div class="description">最後 5×24 小時會自動停止新付費訂單；此限制由伺服器執行，免費預約不受影響。</div>
-          <button type="button" class="primary-btn" id="savePubgmPricingBtn">儲存價格與賽季設定</button>
-          <div class="status" id="pubgmPricingMessage" aria-live="polite"></div>
-        </div>
-        <div class="status" id="pubgmOrderControlMessage" aria-live="polite"></div>
-      </div>
-    </section>
+
 
 <section class="discount-manager admin-section" id="discountSection">
   <h2>會員優惠管理</h2>
@@ -1512,126 +1471,6 @@
       searchAccounts();
     }
   });
-
-  // =========================
-  // PUBGM 代打接單控制
-  // =========================
-  const pubgmControlMessage = document.getElementById("pubgmOrderControlMessage");
-  const pubgmControls = {
-    rank: { status: document.getElementById("pubgmRankStatus"), button: document.getElementById("togglePubgmRankBtn"), label: "排位上分", accepting: false },
-    peak: { status: document.getElementById("pubgmPeakStatus"), button: document.getElementById("togglePubgmPeakBtn"), label: "巔峰賽上分", accepting: false }
-  };
-
-  function renderPubgmControl(key) {
-    const item = pubgmControls[key];
-    if (!item) return;
-    item.status.textContent = item.accepting ? "🟢 接單中" : "🔴 已暫停新訂單";
-    item.button.textContent = item.accepting ? "暫停接單" : "恢復接單";
-    item.button.style.background = item.accepting ? "rgba(255,90,110,.12)" : "#8d6be8";
-    item.button.style.border = item.accepting ? "1px solid rgba(255,110,130,.4)" : "0";
-    item.button.disabled = false;
-  }
-
-  async function loadPubgmOrderControls() {
-    Object.values(pubgmControls).forEach(item => { item.button.disabled = true; item.button.textContent = "讀取中……"; });
-    pubgmControlMessage.textContent = "";
-    try {
-      const response = await fetch("https://qtceqmnbeobsndpwnisf.supabase.co/functions/v1/pubgm-order-control", { headers: { "apikey": SUPABASE_PUBLISHABLE_KEY }, cache: "no-store" });
-      const result = await response.json();
-      if (!response.ok || result.configured !== true) throw new Error(result.error || "接單設定尚未初始化。");
-      pubgmControls.rank.accepting = result.rankAccepting === true;
-      pubgmControls.peak.accepting = result.peakAccepting === true;
-      fillPubgmPricingForm(result.pricing);
-      renderPubgmControl("rank");
-      renderPubgmControl("peak");
-    } catch (error) {
-      Object.values(pubgmControls).forEach(item => { item.status.textContent = "⚠️ 無法讀取設定"; item.button.textContent = "暫不可操作"; item.button.disabled = true; });
-      pubgmControlMessage.textContent = "無法連線至 PUBGM 接單控制服務。為避免誤接新單，系統會暫時關閉 PUBGM 新訂單。";
-    }
-  }
-
-  async function setPubgmOrderControl(key) {
-    const item = pubgmControls[key];
-    if (!item || item.button.disabled) return;
-    const nextValue = !item.accepting;
-    const action = nextValue ? "恢復" : "暫停";
-    if (!confirm("確定要" + action + item.label + "的新訂單嗎？")) return;
-    item.button.disabled = true;
-    item.button.textContent = action + "中……";
-    pubgmControlMessage.textContent = "";
-    try {
-      const session = (await supabaseClient.auth.getSession()).data.session;
-      if (!session?.access_token) throw new Error("登入狀態已失效，請重新登入。");
-      const response = await fetch("https://qtceqmnbeobsndpwnisf.supabase.co/functions/v1/pubgm-order-control", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "apikey": SUPABASE_PUBLISHABLE_KEY, "Authorization": "Bearer " + session.access_token },
-        body: JSON.stringify({ service: key, accepting: nextValue })
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "更新失敗。");
-      item.accepting = result.accepting === true;
-      renderPubgmControl(key);
-      pubgmControlMessage.textContent = "✓ " + item.label + (item.accepting ? "已恢復接單。" : "已暫停新訂單。");
-    } catch (error) {
-      pubgmControlMessage.textContent = "✕ 更新失敗：" + error.message;
-      item.button.disabled = false;
-      renderPubgmControl(key);
-    }
-  }
-
-  function dateToLocalInput(value) {
-    if (!value) return "";
-    const d = new Date(value);
-    if (!Number.isFinite(d.getTime())) return "";
-    const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
-    return local.toISOString().slice(0,16);
-  }
-  function localInputToIso(id) {
-    const value = document.getElementById(id)?.value;
-    return value ? new Date(value).toISOString() : null;
-  }
-  function fillPubgmPricingForm(p) {
-    if (!p) return;
-    document.getElementById("pubgmRankBasePrice").value = p.rank_base_per_tier ?? 10;
-    document.getElementById("pubgmPeakBasePrice").value = p.peak_base_per_100 ?? 5;
-    for (const [field,id] of [["rank_season_start","pubgmRankSeasonStart"],["rank_season_end","pubgmRankSeasonEnd"],["peak_season_start","pubgmPeakSeasonStart"],["peak_season_end","pubgmPeakSeasonEnd"]]) document.getElementById(id).value = dateToLocalInput(p[field]);
-    const m=p.season_multipliers||{};
-    document.getElementById("pubgmMultiplierOver30").value=m.over30??1;
-    document.getElementById("pubgmMultiplier15to30").value=m["15to30"]??1.1;
-    document.getElementById("pubgmMultiplier7to14").value=m["7to14"]??1.25;
-    document.getElementById("pubgmMultiplier6to5").value=m["6to5"]??1.4;
-  }
-  document.getElementById("savePubgmPricingBtn")?.addEventListener("click", async () => {
-    const btn=document.getElementById("savePubgmPricingBtn"), msg=document.getElementById("pubgmPricingMessage");
-    btn.disabled=true; msg.textContent="儲存中……";
-    try {
-      const session=(await supabaseClient.auth.getSession()).data.session;
-      if(!session?.access_token)throw new Error("登入狀態已失效，請重新登入。");
-      const payload={
-        action:"savePricing",
-        rank_base_per_tier:Number(document.getElementById("pubgmRankBasePrice").value),
-        peak_base_per_100:Number(document.getElementById("pubgmPeakBasePrice").value),
-        rank_season_start:localInputToIso("pubgmRankSeasonStart"),
-        rank_season_end:localInputToIso("pubgmRankSeasonEnd"),
-        peak_season_start:localInputToIso("pubgmPeakSeasonStart"),
-        peak_season_end:localInputToIso("pubgmPeakSeasonEnd"),
-        season_multipliers:{
-          over30:Number(document.getElementById("pubgmMultiplierOver30").value),
-          "15to30":Number(document.getElementById("pubgmMultiplier15to30").value),
-          "7to14":Number(document.getElementById("pubgmMultiplier7to14").value),
-          "6to5":Number(document.getElementById("pubgmMultiplier6to5").value),
-          "4to0":Number(document.getElementById("pubgmMultiplier6to5").value)
-        }
-      };
-      const response=await fetch("https://qtceqmnbeobsndpwnisf.supabase.co/functions/v1/pubgm-order-control",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_PUBLISHABLE_KEY,"Authorization":"Bearer "+session.access_token},body:JSON.stringify(payload)});
-      const result=await response.json(); if(!response.ok)throw new Error(result.error||"儲存失敗。");
-      fillPubgmPricingForm(result.pricing); msg.textContent="✓ 價格與賽季設定已儲存。";
-    } catch(e) { msg.textContent="✕ "+e.message; }
-    finally { btn.disabled=false; }
-  });
-
-  pubgmControls.rank.button?.addEventListener("click", () => setPubgmOrderControl("rank"));
-  pubgmControls.peak.button?.addEventListener("click", () => setPubgmOrderControl("peak"));
 
   // =========================
   // 登入
