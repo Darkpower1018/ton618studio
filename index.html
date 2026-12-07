@@ -721,6 +721,8 @@ async function getPubgmOrderStatus() {
     pubgmOrderStatusCache = {
       rankAccepting: result.rankAccepting === true,
       peakAccepting: result.peakAccepting === true,
+      rankAutoPaused: result.rankAutoPaused === true,
+      peakAutoPaused: result.peakAutoPaused === true,
       pricing: result.pricing || null,
       unavailable: false
     };
@@ -732,8 +734,8 @@ async function getPubgmOrderStatus() {
 }
 function isPubgmServiceAccepting(serviceName, status) {
   const name = String(serviceName || "");
-  if (name.includes("巔峰賽上分")) return status.peakAccepting;
-  if (name.includes("排位上分")) return status.rankAccepting;
+  if (name.includes("巔峰賽上分")) return status.peakAccepting && !status.peakAutoPaused;
+  if (name.includes("排位上分")) return status.rankAccepting && !status.rankAutoPaused;
   return true;
 }
 
