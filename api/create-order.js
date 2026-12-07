@@ -70,7 +70,7 @@ export default async function handler(req, res) {
     if (boostType) {
       const settingsResponse = await fetch(
         `${SUPABASE_URL}/rest/v1/pubgm_order_controls?service=eq.${boostType}&select=accepting&limit=1`,
-        { headers }
+        { headers: { ...headers, Authorization: "Bearer " + SUPABASE_SERVICE_ROLE_KEY } }
       );
       if (!settingsResponse.ok) {
         console.error("PUBGM order control lookup failed:", settingsResponse.status, await settingsResponse.text());
