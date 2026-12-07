@@ -125,6 +125,12 @@ create index if not exists order_audit_events_order_id_created_at_idx
   on public.order_audit_events(order_id, created_at desc);
 
 -- No browser/client writes: all mutations must go through authenticated server-side APIs or the bot.
+-- Explicit grants are required for newly-created tables in Supabase's Data API.
+grant all on public.pubgm_quotes to service_role;
+grant all on public.customer_wallets to service_role;
+grant all on public.wallet_transactions to service_role;
+grant all on public.order_refunds to service_role;
+grant all on public.order_audit_events to service_role;
 alter table public.pubgm_quotes enable row level security;
 alter table public.customer_wallets enable row level security;
 alter table public.wallet_transactions enable row level security;
