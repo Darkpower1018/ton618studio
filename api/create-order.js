@@ -2,6 +2,50 @@ const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const DISCORD_WEBHOOK_URL = process.env.DISCORD_WEBHOOK_URL;
 
+function pubgmSeasonMultiplier(endValue, multipliers) {
+  const end = endValue ? new Date(endValue).getTime() : NaN;
+  if (!Number.isFinite(end)) throw new Error("管理員尚未設定這項服務的賽季結束時間。");
+  const remainingMs = end - Date.now();
+  if (remainingMs <= 5 * 24 * 60 * 60 * 1000) throw new Error("距離賽季結束不足 5 天，已停止接受新的付費代打訂單。");
+  const days = remainingMs / (24 * 60 * 60 * 1000);
+  const key = days > 30 ? "over30" : days > 14 ? "15to30" : days > 7 ? "7to14" : "6to5";
+  const multiplier = Number(multipliers?.[key]);
+  if (!Number.isFinite(multiplier) || multiplier < 1) throw new Error("賽季倍率設定無效，請聯絡管理員。");
+  return { daysRemaining: Math.ceil(days), multiplier, bucket: key };
+}
+function calculatePubgmQuote(type, boost, pricing) {
+  const multipliers = pricing?.season_multipliers || {};
+  const season = pubgmSeasonMultiplier(type === "rank" ? pricing.rank_season_end : pricing.peak_season_end, multipliers);
+  let base, units, description, packageName;
+  if (type === "rank") {
+    const tiers = ["青銅","白銀","黃金","白金","鑽石","皇冠","王牌","王牌大師","王牌統治者","戰神"];
+    const from = tiers.indexOf(String(boost?.currentRank || ""));
+    const to = tiers.indexOf(String(boost?.targetRank || ""));
+    if (from < 0 || to < 0 || to <= from) throw new Error("請選擇有效且高於目前段位的目標段位。");
+    units = to - from;
+    base = Number(pricing.rank_base_per_tier);
+    description = "目前段位：" + tiers[from] + " → 目標段位：" + tiers[to] + "（相差 " + units + " 個段位級距）";
+    packageName = tiers[from] + " → " + tiers[to];
+  } else if (type === "peak") {
+    const from = Number(boost?.currentPoints), to = Number(boost?.targetPoints);
+    if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to <= from || to > 100000) throw new Error("請輸入有效的目前積分與較高的目標積分。");
+    units = Math.ceil((to - from) / 100);
+    base = Number(pricing.peak_base_per_100);
+    description = "目前積分：" + from + " → 目標積分：" + to + "（相差 " + (to-from) + " 分，按 " + units + " 個 100 分單位計算）";
+    packageName = from + " → " + to + " 分";
+  } else throw new Error("代打服務類型無效。");
+  if (!Number.isFinite(base) || base < 0) throw new Error("基礎價格設定無效。");
+  const price = Math.round(base * units * season.multiplier * 100) / 100;
+  return { price, units, basePrice:base, multiplier:season.multiplier, daysRemaining:season.daysRemaining, description, packageName };
+}
+async function getPubgmPricing(headers) {
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/pubgm_pricing_settings?id=eq.1&select=*`, { headers });
+  if (!response.ok) throw new Error("無法讀取代打報價設定。");
+  const rows = await response.json();
+  if (!rows[0]) throw new Error("代打報價設定尚未初始化。");
+  return rows[0];
+}
+
 function json(res, status, body) {
   res.status(status).json(body);
 }
@@ -18,6 +62,25 @@ export default async function handler(req, res) {
 
   try {
     const body = req.body || {};
+    const headers = {
+      "Content-Type": "application/json",
+      "apikey": SUPABASE_SERVICE_ROLE_KEY,
+      "Authorization": "Bearer " + SUPABASE_SERVICE_ROLE_KEY
+    };
+    if (body.action === "quote") {
+      try {
+        const type = String(body.boostType || "");
+        const controlResponse = await fetch(`${SUPABASE_URL}/rest/v1/pubgm_order_controls?service=eq.${type}&select=accepting&limit=1`, { headers });
+        if (!controlResponse.ok) throw new Error("無法確認目前接單狀態。");
+        const control = (await controlResponse.json())?.[0];
+        if (!control || control.accepting !== true) return json(res, 409, { error: "這項 PUBGM 代打服務目前暫停接受新訂單。" });
+        const pricing = await getPubgmPricing(headers);
+        const quote = calculatePubgmQuote(type, body.boost || {}, pricing);
+        return json(res, 200, { ok: true, ...quote });
+      } catch (error) {
+        return json(res, 409, { error: error.message || "目前無法計算代打價格。" });
+      }
+    }
     const name = String(body.name || "").trim();
     const contactType = String(body.contactType || "").trim();
     const contact = String(body.contact || "").trim();
@@ -35,11 +98,6 @@ export default async function handler(req, res) {
     if (!name || !contactType || !contact || !service || !details) {
       return json(res, 400, { error: "請完整填寫委託資料。" });
     }
-
-    const headers = {
-      "Content-Type": "application/json",
-      "apikey": SUPABASE_SERVICE_ROLE_KEY
-    };
 
     const servicesResponse = await fetch(
       `${SUPABASE_URL}/rest/v1/services?active=eq.true&select=service,package,price`,
@@ -81,6 +139,15 @@ export default async function handler(req, res) {
         return json(res, 409, { error: "這項 PUBGM 代打服務目前暫停接受新訂單。" });
       }
     }
+    let boostQuote = null;
+    if (boostType) {
+      try {
+        const pricing = await getPubgmPricing(headers);
+        boostQuote = calculatePubgmQuote(boostType, body.boost || {}, pricing);
+      } catch (error) {
+        return json(res, 409, { error: error.message || "目前無法計算代打價格。" });
+      }
+    }
 
     // 若客戶已登入，驗證 access token 並從資料庫取得真正可用的優惠。
     if (authHeader.startsWith("Bearer ")) {
@@ -101,7 +168,7 @@ export default async function handler(req, res) {
     const customerName = userId ? String(accountProfile?.display_name || "").trim() : name;
     if (userId && !customerName) return json(res, 400, { error: "你的帳號尚未設定暱稱，請先完成帳號暱稱設定。" });
 
-    const originalPrice = Number(selected.price);
+    const originalPrice = boostQuote ? boostQuote.price : Number(selected.price);
     let finalPrice = originalPrice;
     let accountDiscountAmount = 0;
     let couponDiscountAmount = 0;
@@ -180,15 +247,15 @@ export default async function handler(req, res) {
         },
         body: JSON.stringify({
           service,
-          package: selected.package,
+          package: boostQuote ? boostQuote.packageName : selected.package,
           price: finalPrice,
-          original_price: selected.price,
+          original_price: originalPrice,
           discount_amount: discountAmount,
           user_id: userId,
           customer_name: customerName,
           contact_type: contactType,
           contact,
-          details,
+          details: boostQuote ? (boostQuote.description + "\n賽季剩餘天數：約 " + boostQuote.daysRemaining + " 天；賽季倍率 ×" + boostQuote.multiplier + "\n客戶補充：" + details) : details,
           google_drive: materials,
           material_path: materialPath || null,
           coupon_code: appliedCoupon?.code || null,
