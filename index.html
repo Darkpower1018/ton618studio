@@ -1176,13 +1176,13 @@ async function loadServices() {
         const accepting = isPubgmServiceAccepting(category, pubgmStatus);
         const canOrder = Boolean(item?.active && accepting);
         const serviceValue = item ? `${item.service}｜${item.package} HKD ${item.price}` : "";
-        const ranks = ["熱血青銅","不屈白銀","英勇黃金","堅韌鉑金","不朽星鑽","榮耀皇冠","王牌"];
+        const ranks = ["熱血青銅","不屈白銀","英勇黃金","堅韌鉑金","不朽星鑽","榮耀皇冠","王牌","無敵戰神"];
         const rankOptions = ranks.map((rank,index) => `<option value="${rank}" ${index===0?"selected":""}>${rank}</option>`).join("");
         const subrankOptions = ["V","IV","III","II","I"].map((level,index) => `<option value="${level}" ${index===0?"selected":""}>${level}</option>`).join("");
         const rankFields = (which) => `
           <label>${which === "current" ? "目前" : "目標"}段位<select data-pubgm-type="rank" data-pubgm-field="${which}Rank">${rankOptions}</select></label>
           <label data-rank-subtier-wrap="${which}">${which === "current" ? "目前" : "目標"}小階<select data-pubgm-type="rank" data-pubgm-field="${which}Subtier">${subrankOptions}</select></label>
-          <label data-rank-stars-wrap="${which}" hidden>${which === "current" ? "目前" : "目標"}王牌星數<input type="number" min="1" max="100" step="1" value="1" data-pubgm-type="rank" data-pubgm-field="${which}Stars" placeholder="輸入目前星數"></label>`;
+          <label data-rank-stars-wrap="${which}" hidden>${which === "current" ? "目前" : "目標"}星數<input type="number" min="1" max="100" step="1" data-pubgm-type="rank" data-pubgm-field="${which}Stars" placeholder="輸入目前星數"></label>`;
         return `
           <div id="${anchor}" class="service-block pubgm-service-block">
             <div class="service-head"><div><div class="num">${m.code}</div><div class="icon">${m.icon}</div><h3>${escapeHtml(category)}</h3><p class="muted">${escapeHtml(categoryDescription)}</p><div class="tags">${displayTags.map(tag => `<span class="tag">${escapeHtml(tag)}</span>`).join("")}</div></div></div>
@@ -1418,8 +1418,11 @@ function updateRankFieldVisibility(which) {
   const rank = document.querySelector(`[data-pubgm-field="${which}Rank"]`)?.value;
   const sub = document.querySelector(`[data-rank-subtier-wrap="${which}"]`);
   const stars = document.querySelector(`[data-rank-stars-wrap="${which}"]`);
-  if (sub) sub.hidden = rank === "王牌";
-  if (stars) stars.hidden = rank !== "王牌";
+  const usesStars = rank === "王牌" || rank === "無敵戰神";
+  if (sub) sub.hidden = usesStars;
+  if (stars) stars.hidden = !usesStars;
+  const label = stars?.querySelector("input")?.closest("label");
+  if (label) label.firstChild.textContent = (which === "current" ? "目前" : "目標") + rank + "星數";
 }
 async function updatePubgmCardQuote(type) {
   const card = document.querySelector(`[data-pubgm-quote="${type}"]`);
