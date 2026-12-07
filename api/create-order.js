@@ -100,6 +100,7 @@ export default async function handler(req, res) {
     const name = String(body.name || "").trim();
     const contactType = String(body.contactType || "").trim();
     const contact = String(body.contact || "").trim();
+    const customerDiscordId = String(body.customerDiscordId || "").trim();
     const service = String(body.service || "").trim();
     const details = String(body.details || "").trim();
     const materials = String(body.materials || "").trim();
@@ -137,11 +138,15 @@ export default async function handler(req, res) {
     }
 
     // PUBGM 代打接單開關由管理後台控制；即使繞過前台也必須在伺服器端阻擋。
-    const boostType = String(selected.service || "").includes("巔峰賽上分")
+    const boostSource = String(selected.service || "") + " " + String(selected.package || "");
+    const boostType = /巔峰賽上分|PUBGM\\s*PEAK|每\\s*100\\s*積分/i.test(boostSource)
       ? "peak"
-      : String(selected.service || "").includes("排位上分")
+      : /排位上分|PUBGM\\s*RANK|每級段位差距/i.test(boostSource)
         ? "rank"
         : null;
+    if (boostType && !/^\\d{17,20}$/.test(customerDiscordId)) {
+      return json(res, 400, { error: "PUBGM 代打訂單必須填寫正確的 Discord 使用者 ID（17–20 位數字）。" });
+    }
     if (boostType) {
       const settingsResponse = await fetch(
         `${SUPABASE_URL}/rest/v1/pubgm_order_controls?service=eq.${boostType}&select=accepting&limit=1`,
@@ -156,15 +161,8 @@ export default async function handler(req, res) {
         return json(res, 409, { error: "這項 PUBGM 代打服務目前暫停接受新訂單。" });
       }
     }
-    let boostQuote = null;
-    if (boostType) {
-      try {
-        const pricing = await getPubgmPricing(headers);
-        boostQuote = calculatePubgmQuote(boostType, body.boost || {}, pricing);
-      } catch (error) {
-        return json(res, 409, { error: error.message || "目前無法計算代打價格。" });
-      }
-    }
+    // PUBG Mobile 由打手在 Discord 私人訂單頻道報價；提交需求時不計價、不收款。
+    const isPubgmBoostOrder = Boolean(boostType);
 
     // 若客戶已登入，驗證 access token 並從資料庫取得真正可用的優惠。
     if (authHeader.startsWith("Bearer ")) {
@@ -185,12 +183,12 @@ export default async function handler(req, res) {
     const customerName = userId ? String(accountProfile?.display_name || "").trim() : name;
     if (userId && !customerName) return json(res, 400, { error: "你的帳號尚未設定暱稱，請先完成帳號暱稱設定。" });
 
-    const originalPrice = boostQuote ? boostQuote.price : Number(selected.price);
+    const originalPrice = isPubgmBoostOrder ? 0 : Number(selected.price);
     let finalPrice = originalPrice;
     let accountDiscountAmount = 0;
     let couponDiscountAmount = 0;
 
-    if (userId) {
+    if (userId && !isPubgmBoostOrder) {
       const discountResponse = await fetch(
         `${SUPABASE_URL}/rest/v1/discounts?user_id=eq.${userId}&active=eq.true&select=id,type,value,expires_at,services&order=created_at.desc&limit=1`,
         { headers }
@@ -208,6 +206,9 @@ export default async function handler(req, res) {
       }
     }
 
+    if (couponCode && isPubgmBoostOrder) {
+      return json(res, 400, { error: "代打報價確認前暫不適用優惠碼；請先與打手確認報價。" });
+    }
     if (couponCode) {
       const couponResponse = await fetch(
         `${SUPABASE_URL}/rest/v1/coupons?code=eq.${encodeURIComponent(couponCode)}&active=eq.true&select=id,code,type,value,expires_at,max_uses,one_per_user,services&limit=1`,
@@ -264,7 +265,9 @@ export default async function handler(req, res) {
         },
         body: JSON.stringify({
           service,
-          package: boostQuote ? boostQuote.packageName : selected.package,
+          package: selected.package,
+          order_type: isPubgmBoostOrder ? "pubgm_boost" : "standard",
+          customer_discord_id: isPubgmBoostOrder ? customerDiscordId : null,
           price: finalPrice,
           original_price: originalPrice,
           discount_amount: discountAmount,
@@ -272,7 +275,7 @@ export default async function handler(req, res) {
           customer_name: customerName,
           contact_type: contactType,
           contact,
-          details: boostQuote ? (boostQuote.description + "\n賽季剩餘天數：約 " + boostQuote.daysRemaining + " 天；賽季倍率 ×" + boostQuote.multiplier + "\n客戶補充：" + details) : details,
+          details,
           google_drive: materials,
           material_path: materialPath || null,
           coupon_code: appliedCoupon?.code || null,
@@ -323,7 +326,8 @@ export default async function handler(req, res) {
           fields: [
             { name: "訂單編號", value: order.order_number || "未設定", inline: true },
             { name: "服務", value: service, inline: true },
-            { name: "價格", value: `HKD ${finalPrice}` + (discountAmount > 0 ? `（原價 ${selected.price}，優惠 -${discountAmount}${appliedCoupon ? "｜" + appliedCoupon.code : ""}）` : ""), inline: true },
+            { name: "價格", value: isPubgmBoostOrder ? "待打手報價" : `HKD ${finalPrice}` + (discountAmount > 0 ? `（原價 ${selected.price}，優惠 -${discountAmount}${appliedCoupon ? "｜" + appliedCoupon.code : ""}）` : ""), inline: true },
+            ...(isPubgmBoostOrder ? [{ name: "客戶 Discord ID", value: customerDiscordId, inline: true }] : []),
             { name: "客戶", value: customerName, inline: true },
             { name: "Email", value: accountProfile?.email || "—", inline: true },
             { name: "聯絡方式", value: `${contactType} / ${contact}`, inline: true },
@@ -359,7 +363,8 @@ export default async function handler(req, res) {
       ok: true,
       order_number: order.order_number,
       price: order.price,
-      original_price: selected.price,
+      order_type: isPubgmBoostOrder ? "pubgm_boost" : "standard",
+      original_price: isPubgmBoostOrder ? null : selected.price,
       discount_amount: discountAmount,
       coupon_code: appliedCoupon?.code || null
     });
