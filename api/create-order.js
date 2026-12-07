@@ -61,6 +61,27 @@ export default async function handler(req, res) {
       return json(res, 400, { error: "服務套餐無效或已停用。" });
     }
 
+    // PUBGM 代打接單開關由管理後台控制；即使繞過前台也必須在伺服器端阻擋。
+    const boostType = String(selected.service || "").includes("巔峰賽上分")
+      ? "pubgm_peak_accepting"
+      : String(selected.service || "").includes("排位上分")
+        ? "pubgm_rank_accepting"
+        : null;
+    if (boostType) {
+      const settingsResponse = await fetch(
+        `${SUPABASE_URL}/rest/v1/studio_settings?key=eq.${boostType}&select=value&limit=1`,
+        { headers }
+      );
+      if (!settingsResponse.ok) {
+        console.error("PUBGM order control lookup failed:", settingsResponse.status, await settingsResponse.text());
+        return json(res, 503, { error: "PUBGM 代打接單設定暫時無法確認，請稍後再試。" });
+      }
+      const settingRows = await settingsResponse.json();
+      if (!settingRows.length || settingRows[0].value !== true) {
+        return json(res, 409, { error: "這項 PUBGM 代打服務目前暫停接受新訂單。" });
+      }
+    }
+
     // 若客戶已登入，驗證 access token 並從資料庫取得真正可用的優惠。
     if (authHeader.startsWith("Bearer ")) {
       const userResponse = await fetch(
