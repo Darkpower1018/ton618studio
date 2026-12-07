@@ -715,7 +715,7 @@ let pubgmOrderStatusCache = null;
 async function getPubgmOrderStatus() {
   if (pubgmOrderStatusCache) return pubgmOrderStatusCache;
   try {
-    const response = await fetch("/api/pubgm-order-control", { cache: "no-store" });
+    const response = await fetch("https://qtceqmnbeobsndpwnisf.supabase.co/functions/v1/pubgm-order-control", { headers: { "apikey": SUPABASE_PUBLISHABLE_KEY }, cache: "no-store" });
     const result = await response.json();
     if (!response.ok || result.configured !== true) throw new Error(result.error || "PUBGM 接單設定未初始化");
     pubgmOrderStatusCache = {
