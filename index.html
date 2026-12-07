@@ -740,7 +740,8 @@ function getPubgmBoostType(serviceName, packageName = "") {
   return null;
 }
 function isPubgmCategory(serviceName, items = []) {
-  return Boolean(getPubgmBoostType(serviceName, items.map(item => item.package).join(" "))) || /PUBG|PUBGM|代打/i.test(String(serviceName || ""));
+  const packages = items.map(item => item.package).join(" ");
+  return Boolean(getPubgmBoostType(serviceName, packages)) || /代打/i.test(String(serviceName || ""));
 }
 function isPubgmSelection(value) {
   const parts = String(value || "").split("｜");
