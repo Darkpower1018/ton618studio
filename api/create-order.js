@@ -124,30 +124,6 @@ export default async function handler(req, res) {
       return json(res, 400, { error: "服務套餐無效或已停用。" });
     }
 
-    // PUBGM 代打接單開關由管理後台控制；即使繞過前台也必須在伺服器端阻擋。
-    const boostSource = String(selected.service || "") + " " + String(selected.package || "");
-    const boostType = /巔峰賽上分|PUBGM\s*PEAK|每\s*100\s*積分/i.test(boostSource)
-      ? "peak"
-      : /排位上分|PUBGM\s*RANK|每級段位差距/i.test(boostSource)
-        ? "rank"
-        : null;
-    if (boostType && !/^\d{17,20}$/.test(customerDiscordId)) {
-      return json(res, 400, { error: "PUBGM 代打訂單必須填寫正確的 Discord 使用者 ID（17–20 位數字）。" });
-    }
-    if (boostType) {
-      const settingsResponse = await fetch(
-        `${SUPABASE_URL}/rest/v1/pubgm_order_controls?service=eq.${boostType}&select=accepting&limit=1`,
-        { headers: { ...headers, Authorization: "Bearer " + SUPABASE_SERVICE_ROLE_KEY } }
-      );
-      if (!settingsResponse.ok) {
-        console.error("PUBGM order control lookup failed:", settingsResponse.status, await settingsResponse.text());
-        return json(res, 503, { error: "PUBGM 代打接單設定暫時無法確認，請稍後再試。" });
-      }
-      const settingRows = await settingsResponse.json();
-      if (!settingRows.length || settingRows[0].accepting !== true) {
-        return json(res, 409, { error: "這項 PUBGM 代打服務目前暫停接受新訂單。" });
-      }
-    }
     // PUBG Mobile 由打手在 Discord 私人訂單頻道報價；提交需求時不計價、不收款。
     const isPubgmBoostOrder = Boolean(boostType);
 
