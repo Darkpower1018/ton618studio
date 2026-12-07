@@ -24,7 +24,14 @@
 <meta name="twitter:image" content="https://qtceqmnbeobsndpwnisf.supabase.co/storage/v1/object/public/works/site/og-image">
 
 <style>
-#customerDiscordIdWrap[hidden], .coupon-box[hidden], #couponStatus[hidden]{display:none!important;}
+#customerDiscordIdWrap[hidden], .coupon-box[hidden], #couponStatus[hidden], .discord-id-help[hidden]{display:none!important;}
+.discord-id-label-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.discord-id-help-toggle{width:22px;height:22px;min-width:22px;padding:0;border:1px solid #a46bdf;border-radius:50%;background:#171020;color:#d9b7ff;font-size:13px;font-weight:700;line-height:20px;cursor:pointer}
+.discord-id-help-toggle:hover{background:#2a183d;border-color:#d0a1ff}
+.discord-id-help{margin-top:8px;padding:14px 16px;border:1px solid #8e55c755;border-radius:10px;background:linear-gradient(145deg,#130d1d,#09070d);color:#d8d0e2;font-size:12px;line-height:1.8}
+.discord-id-help ol{margin:8px 0;padding-left:20px}
+.discord-id-help li{margin:5px 0}
+.discord-id-help small{display:block;color:#a99bb7;font-size:11px;line-height:1.7}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:#030206;color:#f5f1fb;font-family:Arial,"Noto Sans TC",sans-serif;overflow-x:hidden}
@@ -616,9 +623,23 @@ footer{padding:35px 5vw;border-top:1px solid #ffffff12;display:flex;justify-cont
       </label>
 
       <label id="customerDiscordIdWrap" hidden>
-        Discord 使用者 ID（代打訂單必填）
+        <span class="discord-id-label-row">
+          <span>Discord 使用者 ID（代打訂單必填）</span>
+          <button type="button" class="discord-id-help-toggle" id="discordIdHelpToggle" aria-expanded="false" aria-controls="discordIdHelp" title="如何找到 Discord 使用者 ID">i</button>
+        </span>
         <input name="customerDiscordId" id="customerDiscordId" inputmode="numeric" autocomplete="off" placeholder="輸入 Discord 使用者 ID（17–20 位數字）">
         <small class="muted">請填寫 Discord 使用者 ID，不是顯示名稱或 @名稱。</small>
+        <div class="discord-id-help" id="discordIdHelp" hidden>
+          <strong>如何找到自己的 Discord 使用者 ID？</strong>
+          <ol>
+            <li>打開 Discord，進入「使用者設定」（齒輪圖示）。</li>
+            <li>選擇「進階」（Advanced），開啟「開發者模式」（Developer Mode）。</li>
+            <li><strong>電腦：</strong>在伺服器成員列表或自己的訊息旁，對自己的頭像／名稱按右鍵，選擇「複製使用者 ID」（Copy User ID）。</li>
+            <li><strong>手機：</strong>點擊自己的頭像或名稱開啟個人資料，再點右上角「⋯」，選擇「複製使用者 ID」。</li>
+            <li>回到這裡貼上剛剛複製的數字即可。</li>
+          </ol>
+          <small>提醒：使用者 ID 是一串 17–20 位數字，不是你的 Discord 使用者名稱、顯示名稱或伺服器暱稱。</small>
+        </div>
       </label>
 
       <label>
@@ -1118,7 +1139,7 @@ async function loadServices() {
       tags: ["ARRANGEMENT", "MIX", "MASTER"]
     },
     "排位上分": { icon: "♜", code: "PUBGM RANK", description: "PUBG Mobile 排位賽上分服務。此為測試方案，尚未開放正式下單。", tags: ["PUBGM", "RANK"] },
-    "巔峰賽上分": { icon: "♛", code: "PUBGM PEAK", description: "PUBG Mobile 巔峰賽上分服務。此為測試方案，尚未開放正式下單。", tags: ["PUBGM", "PEAK"] },
+    "巔峰賽上分": { icon: "♛", code: "PUBGM ULTIMATE ROYALE", description: "PUBG Mobile 巔峰賽上分服務。此為測試方案，尚未開放正式下單。", tags: ["PUBGM", "ULTIMATE ROYALE"] },
     "音樂發行": {
       icon: "◇",
       code: "RELEASE",
@@ -1405,6 +1426,13 @@ function updatePubgmFormFields() {
   if (couponBox) { couponBox.hidden = isPubgm; couponBox.style.display = isPubgm ? "none" : ""; }
   if (couponStatusBox) { couponStatusBox.hidden = isPubgm; couponStatusBox.style.display = isPubgm ? "none" : ""; }
 }
+const discordIdHelpToggle = document.getElementById("discordIdHelpToggle");
+const discordIdHelp = document.getElementById("discordIdHelp");
+discordIdHelpToggle?.addEventListener("click", () => {
+  const isOpen = discordIdHelp?.hidden === false;
+  if (discordIdHelp) discordIdHelp.hidden = isOpen;
+  discordIdHelpToggle.setAttribute("aria-expanded", String(!isOpen));
+});
 serviceSelect?.addEventListener("change", async () => {
   updatePubgmFormFields();
   updateOrderPricePreview();
