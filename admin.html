@@ -1598,7 +1598,7 @@
     }
 
 
-    if (!data || data.length === 0) {
+    if (!uniqueServices.length) {
 
       orders.innerHTML = `
         <div class="card empty">
@@ -1678,7 +1678,10 @@ orderStatusFilter.addEventListener(
   "change",
   filterOrders
 );
-    async function loadServices() {
+    let serviceLoadRequestId = 0;
+
+  async function loadServices() {
+    const requestId = ++serviceLoadRequestId;
 
     serviceList.innerHTML = `
       <div class="card empty">
@@ -1696,6 +1699,8 @@ orderStatusFilter.addEventListener(
         ascending: true
       });
 
+    if (requestId !== serviceLoadRequestId) return;
+
     if (error) {
       console.error(error);
       serviceList.innerHTML = `
@@ -1707,7 +1712,9 @@ orderStatusFilter.addEventListener(
       return;
     }
 
-    const categories = [...new Set((data || [])
+    // Render each database row only once, keyed by its stable id.
+    const uniqueServices = [...new Map((data || []).map(item => [String(item.id), item])).values()];
+    const categories = [...new Set(uniqueServices
       .map(item => item.service)
       .filter(Boolean))];
 
@@ -1729,7 +1736,7 @@ orderStatusFilter.addEventListener(
     }
 
     serviceList.innerHTML = categories.map(category => {
-      const items = data.filter(item => item.service === category);
+      const items = uniqueServices.filter(item => item.service === category);
       const first = items[0] || {};
       return `
         <div class="service-category-editor">
@@ -3095,10 +3102,8 @@ document.addEventListener("click", async event => {
     });
   }
 
-  checkSession();
-  loadServices();
-  loadWorks();
-  loadCoupons();
+  // Initial data loading is handled by showDashboard() after the session is confirmed.
+  // Avoid duplicate parallel loads during page startup.
 
 </script>
 
