@@ -18,15 +18,16 @@ function calculatePubgmQuote(type, boost, pricing) {
   const season = pubgmSeasonMultiplier(type === "rank" ? pricing.rank_season_end : pricing.peak_season_end, multipliers);
   let base, units, description, packageName;
   if (type === "rank") {
-    const ranks = ["熱血青銅","不屈白銀","英勇黃金","堅韌鉑金","不朽星鑽","榮耀皇冠","王牌"];
+    const ranks = ["熱血青銅","不屈白銀","英勇黃金","堅韌鉑金","不朽星鑽","榮耀皇冠","王牌","無敵戰神"];
     const rankScore = (prefix) => {
       const rank = String(boost?.[prefix + "Rank"] || "");
       const rankIndex = ranks.indexOf(rank);
       if (rankIndex < 0) return null;
-      if (rank === "王牌") {
+      if (rank === "王牌" || rank === "無敵戰神") {
         const stars = Number(boost?.[prefix + "Stars"]);
         if (!Number.isInteger(stars) || stars < 1 || stars > 100) return null;
-        return { score: 30 + stars - 1, label: rank + " " + stars + " 星" };
+        const tierBase = rank === "王牌" ? 30 : 130;
+        return { score: tierBase + stars - 1, label: rank + " " + stars + " 星" };
       }
       const subtiers = ["V","IV","III","II","I"];
       const subtier = String(boost?.[prefix + "Subtier"] || "");
@@ -36,7 +37,7 @@ function calculatePubgmQuote(type, boost, pricing) {
     };
     const current = rankScore("current");
     const target = rankScore("target");
-    if (!current || !target || target.score <= current.score) throw new Error("請確認目前段位及目標段位；目標必須高於目前段位，王牌星數需為 1 至 100 的整數。");
+    if (!current || !target || target.score <= current.score) throw new Error("請確認目前段位及目標段位；目標必須高於目前段位，王牌及無敵戰神星數需為 1 至 100 的整數。");
     units = target.score - current.score;
     base = Number(pricing.rank_base_per_tier);
     description = "目前段位：" + current.label + " → 目標段位：" + target.label + "（相差 " + units + " 個小階／星級單位）";
