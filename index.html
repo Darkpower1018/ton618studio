@@ -1072,7 +1072,6 @@ async function loadServices() {
   const { data, error } = await supabaseClient
     .from("services")
     .select("*")
-    .eq("active", true)
     .order("id", { ascending: true });
 
   if (error) {
@@ -1081,7 +1080,7 @@ async function loadServices() {
   }
 
   const pubgmStatus = await getPubgmOrderStatus();
-  const visibleServices = (data || []).filter(item => isPubgmServiceAccepting(item.service, pubgmStatus));
+  const visibleServices = (data || []).filter(item => (item.active || ["排位上分", "巔峰賽上分"].includes(item.service)) && isPubgmServiceAccepting(item.service, pubgmStatus));
   const pausedPubgmServices = (data || []).filter(item => !isPubgmServiceAccepting(item.service, pubgmStatus));
   const categories = [];
   for (const item of visibleServices) {
@@ -1103,6 +1102,8 @@ async function loadServices() {
       description: "依照你的旋律、Demo 或想法製作編曲，也可以加入基礎混音＋母帶。",
       tags: ["ARRANGEMENT", "MIX", "MASTER"]
     },
+    "排位上分": { icon: "♜", code: "PUBGM RANK", description: "PUBG Mobile 排位賽上分服務。此為測試方案，尚未開放正式下單。", tags: ["PUBGM", "RANK"] },
+    "巔峰賽上分": { icon: "♛", code: "PUBGM PEAK", description: "PUBG Mobile 巔峰賽上分服務。此為測試方案，尚未開放正式下單。", tags: ["PUBGM", "PEAK"] },
     "音樂發行": {
       icon: "◇",
       code: "RELEASE",
@@ -1200,7 +1201,7 @@ async function loadServices() {
                   <h3>${escapeHtml(item.package || "方案")}</h3>
                   <div class="amount" data-hkd="${escapeAttribute(String(item.price))}"><i>HKD</i> $${escapeHtml(String(item.price))}</div>
                   <p class="service-description">${escapeHtml(item.description || "")}</p>
-                  <button data-service="${escapeAttribute(`${item.service}｜${item.package} HKD $${item.price}`)}">選擇套餐</button>
+                  ${item.active ? `<button data-service="${escapeAttribute(`${item.service}｜${item.package} HKD $${item.price}`)}">選擇套餐</button>` : `<button type="button" disabled style="opacity:.55;cursor:not-allowed;">測試價格｜暫不開放下單</button>`}
                 </div>
               `).join("")}
             </div>
@@ -1213,7 +1214,7 @@ async function loadServices() {
                 <h3>${escapeHtml(item.package || "方案")}</h3>
                 <div class="amount" data-hkd="${escapeAttribute(String(item.price))}"><i>HKD</i> $${escapeHtml(String(item.price))}</div>
                 <p class="service-description">${escapeHtml(item.description || "")}</p>
-                <button data-service="${escapeAttribute(`${item.service}｜${item.package} HKD $${item.price}`)}">選擇套餐</button>
+                ${item.active ? `<button data-service="${escapeAttribute(`${item.service}｜${item.package} HKD $${item.price}`)}">選擇套餐</button>` : `<button type="button" disabled style="opacity:.55;cursor:not-allowed;">測試價格｜暫不開放下單</button>`}
               </div>
             `).join("")}
           </div>
