@@ -83,20 +83,6 @@ export default async function handler(req, res) {
       "apikey": SUPABASE_SERVICE_ROLE_KEY,
       "Authorization": "Bearer " + SUPABASE_SERVICE_ROLE_KEY
     };
-    if (body.action === "quote") {
-      try {
-        const type = String(body.boostType || "");
-        const controlResponse = await fetch(`${SUPABASE_URL}/rest/v1/pubgm_order_controls?service=eq.${type}&select=accepting&limit=1`, { headers });
-        if (!controlResponse.ok) throw new Error("無法確認目前接單狀態。");
-        const control = (await controlResponse.json())?.[0];
-        if (!control || control.accepting !== true) return json(res, 409, { error: "這項 PUBGM 代打服務目前暫停接受新訂單。" });
-        const pricing = await getPubgmPricing(headers);
-        const quote = calculatePubgmQuote(type, body.boost || {}, pricing);
-        return json(res, 200, { ok: true, ...quote });
-      } catch (error) {
-        return json(res, 409, { error: error.message || "目前無法計算代打價格。" });
-      }
-    }
     const name = String(body.name || "").trim();
     const contactType = String(body.contactType || "").trim();
     const contact = String(body.contact || "").trim();
