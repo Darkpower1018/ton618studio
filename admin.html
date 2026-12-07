@@ -1535,7 +1535,6 @@
 
     await loadOrders();
     await loadServices();
-    await loadPubgmOrderControls();
     await loadWorks();
     await loadGunsyncVideo();
     await loadSiteLogo();
@@ -2983,12 +2982,6 @@ function applyAdminPageMode() {
   Object.entries(sections).forEach(([key, section]) => {
     if (section) section.style.display = key === adminPage ? "" : "none";
   });
-
-  // PUBGM 接單控制同時顯示在「服務管理」頁，避免管理員找不到暫停按鈕。
-  const pubgmControlSection = document.getElementById("pubgmOrderControlSection");
-  if (pubgmControlSection) {
-    pubgmControlSection.style.display = adminPage === "services" ? "" : "none";
-  }
 
   const titles = {
     orders: ["委託訂單", "能量工作室｜訂單管理"],
