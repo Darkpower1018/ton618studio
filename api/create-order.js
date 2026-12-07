@@ -129,8 +129,9 @@ export default async function handler(req, res) {
 
     const services = await servicesResponse.json();
     const selected = services.find(item => {
-      const base = `${item.service}｜${item.package} HKD `;
-      return service === base + `${item.price}` || service === base + `${item.price}`;
+      const expectedWithSymbol = `${item.service}｜${item.package} HKD $${item.price}`;
+      const expectedWithoutSymbol = `${item.service}｜${item.package} HKD ${item.price}`;
+      return service === expectedWithSymbol || service === expectedWithoutSymbol;
     });
 
     if (!selected) {
