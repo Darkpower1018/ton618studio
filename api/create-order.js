@@ -18,14 +18,29 @@ function calculatePubgmQuote(type, boost, pricing) {
   const season = pubgmSeasonMultiplier(type === "rank" ? pricing.rank_season_end : pricing.peak_season_end, multipliers);
   let base, units, description, packageName;
   if (type === "rank") {
-    const tiers = ["青銅 V","青銅 IV","青銅 III","青銅 II","青銅 I","白銀 V","白銀 IV","白銀 III","白銀 II","白銀 I","黃金 V","黃金 IV","黃金 III","黃金 II","黃金 I","白金 V","白金 IV","白金 III","白金 II","白金 I","鑽石 V","鑽石 IV","鑽石 III","鑽石 II","鑽石 I","皇冠 V","皇冠 IV","皇冠 III","皇冠 II","皇冠 I","王牌 1 星","王牌 2 星","王牌 3 星","王牌 4 星","王牌 5 星","王牌大師 6 星","王牌大師 7 星","王牌大師 8 星","王牌大師 9 星","王牌大師 10 星","王牌統治者 11 星","王牌統治者 12 星","王牌統治者 13 星","王牌統治者 14 星","王牌統治者 15 星","戰神"];
-    const from = tiers.indexOf(String(boost?.currentRank || ""));
-    const to = tiers.indexOf(String(boost?.targetRank || ""));
-    if (from < 0 || to < 0 || to <= from) throw new Error("請選擇有效且高於目前段位的目標段位。");
-    units = to - from;
+    const ranks = ["熱血青銅","不屈白銀","英勇黃金","堅韌鉑金","不朽星鑽","榮耀皇冠","王牌"];
+    const rankScore = (prefix) => {
+      const rank = String(boost?.[prefix + "Rank"] || "");
+      const rankIndex = ranks.indexOf(rank);
+      if (rankIndex < 0) return null;
+      if (rank === "王牌") {
+        const stars = Number(boost?.[prefix + "Stars"]);
+        if (!Number.isInteger(stars) || stars < 1 || stars > 100) return null;
+        return { score: 30 + stars - 1, label: rank + " " + stars + " 星" };
+      }
+      const subtiers = ["V","IV","III","II","I"];
+      const subtier = String(boost?.[prefix + "Subtier"] || "");
+      const subIndex = subtiers.indexOf(subtier);
+      if (subIndex < 0) return null;
+      return { score: rankIndex * 5 + subIndex, label: rank + " " + subtier };
+    };
+    const current = rankScore("current");
+    const target = rankScore("target");
+    if (!current || !target || target.score <= current.score) throw new Error("請確認目前段位及目標段位；目標必須高於目前段位，王牌星數需為 1 至 100 的整數。");
+    units = target.score - current.score;
     base = Number(pricing.rank_base_per_tier);
-    description = "目前段位：" + tiers[from] + " → 目標段位：" + tiers[to] + "（相差 " + units + " 個段位級距）";
-    packageName = tiers[from] + " → " + tiers[to];
+    description = "目前段位：" + current.label + " → 目標段位：" + target.label + "（相差 " + units + " 個小階／星級單位）";
+    packageName = current.label + " → " + target.label;
   } else if (type === "peak") {
     const from = Number(boost?.currentPoints), to = Number(boost?.targetPoints);
     if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to <= from || to > 100000) throw new Error("請輸入有效的目前積分與較高的目標積分。");
