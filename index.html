@@ -614,6 +614,12 @@ footer{padding:35px 5vw;border-top:1px solid #ffffff12;display:flex;justify-cont
         <input required name="contact" id="contact" placeholder="例如 agc_ton618">
       </label>
 
+      <label id="customerDiscordIdWrap" hidden>
+        Discord 使用者 ID（代打訂單必填）
+        <input name="customerDiscordId" id="customerDiscordId" inputmode="numeric" autocomplete="off" placeholder="輸入 Discord 使用者 ID（17–20 位數字）">
+        <small class="muted">請填寫 Discord 使用者 ID，不是顯示名稱或 @名稱。</small>
+      </label>
+
       <label>
         服務
 <select required name="service" id="service">
@@ -746,11 +752,24 @@ async function getPubgmOrderStatus() {
   }
   return pubgmOrderStatusCache;
 }
-function isPubgmServiceAccepting(serviceName, status) {
-  const name = String(serviceName || "");
-  if (name.includes("巔峰賽上分")) return status.peakAccepting && !status.peakAutoPaused;
-  if (name.includes("排位上分")) return status.rankAccepting && !status.rankAutoPaused;
+function getPubgmBoostType(serviceName, packageName = "") {
+  const value = String(serviceName || "") + " " + String(packageName || "");
+  if (/巔峰賽上分|PUBGM\s*PEAK|每\s*100\s*積分/i.test(value)) return "peak";
+  if (/排位上分|PUBGM\s*RANK|每級段位差距/i.test(value)) return "rank";
+  return null;
+}
+function isPubgmCategory(serviceName, items = []) {
+  return Boolean(getPubgmBoostType(serviceName, items.map(item => item.package).join(" "))) || /PUBG|PUBGM|代打/i.test(String(serviceName || ""));
+}
+function isPubgmServiceAccepting(serviceName, status, items = []) {
+  const type = getPubgmBoostType(serviceName, items.map(item => item.package).join(" "));
+  if (type === "peak") return status.peakAccepting && !status.peakAutoPaused;
+  if (type === "rank") return status.rankAccepting && !status.rankAutoPaused;
   return true;
+}
+function isPubgmSelection(value) {
+  const parts = String(value || "").split("｜");
+  return Boolean(getPubgmBoostType(parts[0], parts.slice(1).join(" ")));
 }
 
 
@@ -856,6 +875,11 @@ async function loadCustomerDiscount() {
 function updateOrderPricePreview() {
   if (!orderPricePreview || !serviceSelect) return;
   const value = serviceSelect.value || "";
+  if (isPubgmSelection(value)) {
+    orderOriginalPrice.textContent = "打手報價";
+    orderPricePreview.innerHTML = "進 Discord 伺服器跟打手溝通。打手報價、你確認後才付款。";
+    return;
+  }
   const match = value.match(/HKD \$([0-9.]+)/);
 
   if (!match) {
@@ -1097,8 +1121,8 @@ async function loadServices() {
   }
 
   const pubgmStatus = await getPubgmOrderStatus();
-  const visibleServices = (data || []).filter(item => item.active || ["排位上分", "巔峰賽上分"].includes(item.service));
-  const pausedPubgmServices = (data || []).filter(item => !isPubgmServiceAccepting(item.service, pubgmStatus));
+  const visibleServices = (data || []).filter(item => item.active || isPubgmCategory(item.service, [item]));
+  const pausedPubgmServices = (data || []).filter(item => isPubgmCategory(item.service, [item]) && !isPubgmServiceAccepting(item.service, pubgmStatus, [item]));
   const categories = [];
   for (const item of visibleServices) {
     if (item.service && !categories.includes(item.service)) {
@@ -1183,36 +1207,24 @@ async function loadServices() {
       const anchor = "service-" + slugify(category);
       const isGunsync = /GUN\s*SYNC|GUNSYNC/i.test(String(category)) || String(category).includes("綠幕");
 
-      if (category === "排位上分" || category === "巔峰賽上分") {
+      if (isPubgmCategory(category, items)) {
         const item = items[0];
-        const isRank = category === "排位上分";
-        const boostType = isRank ? "rank" : "peak";
-        const accepting = isPubgmServiceAccepting(category, pubgmStatus);
+        const accepting = isPubgmServiceAccepting(category, pubgmStatus, items);
         const canOrder = Boolean(item?.active && accepting);
-        const serviceValue = item ? `${item.service}｜${item.package} HKD ${item.price}` : "";
-        const ranks = ["熱血青銅","不屈白銀","英勇黃金","堅韌鉑金","不朽星鑽","榮耀皇冠","王牌","無敵戰神"];
-        const rankOptions = ranks.map((rank,index) => `<option value="${rank}" ${index===0?"selected":""}>${rank}</option>`).join("");
-        const subrankOptions = ["V","IV","III","II","I"].map((level,index) => `<option value="${level}" ${index===0?"selected":""}>${level}</option>`).join("");
-        const rankFields = (which) => `
-          <label>${which === "current" ? "目前" : "目標"}段位<select data-pubgm-type="rank" data-pubgm-field="${which}Rank">${rankOptions}</select></label>
-          <label data-rank-subtier-wrap="${which}">${which === "current" ? "目前" : "目標"}選擇小階<select data-pubgm-type="rank" data-pubgm-field="${which}Subtier">${subrankOptions}</select></label>
-          <label data-rank-stars-wrap="${which}" hidden>${which === "current" ? "目前" : "目標"}星數<input type="number" min="1" max="100" step="1" data-pubgm-type="rank" data-pubgm-field="${which}Stars" placeholder="輸入目前星數"></label>`;
+        const serviceValue = item ? `${item.service}｜${item.package} HKD $${item.price}` : "";
         return `
-          <div id="${anchor}" class="service-block pubgm-service-block">
-            <div class="service-head"><div><div class="num">${m.code}</div><div class="icon">${m.icon}</div><h3>${escapeHtml(category)}</h3><p class="muted">${escapeHtml(categoryDescription)}</p><div class="tags">${displayTags.map(tag => `<span class="tag">${escapeHtml(tag)}</span>`).join("")}</div></div></div>
-            <div class="price pubgm-price-card">
-              <small>PUBG MOBILE BOOSTING</small>
-              <h3>${isRank ? "選擇段位" : "選擇積分目標"}</h3>
-              ${isRank ? `
-                ${rankFields("current")}
-                ${rankFields("target")}
-              ` : `
-                <label>目前巔峰積分<input type="number" min="0" step="1" value="0" data-pubgm-type="peak" data-pubgm-field="currentPoints" placeholder="輸入目前積分"></label>
-                <label>目標巔峰積分<input type="number" min="1" step="1" value="100" data-pubgm-type="peak" data-pubgm-field="targetPoints" placeholder="輸入目標積分"></label>
-              `}
-              <div class="pubgm-quote" data-pubgm-quote="${boostType}" style="margin:14px 0;padding:14px;border:1px solid rgba(190,150,255,.25);border-radius:12px;background:rgba(100,70,150,.10);">請選擇${isRank ? "目前段位及目標段位" : "目前積分及目標積分"}以計算價格。</div>
-              <button type="button" data-service="${escapeAttribute(serviceValue)}" data-pubgm-type="${boostType}" data-pubgm-quote-button="${boostType}" data-pubgm-order-enabled="${canOrder ? "true" : "false"}" disabled style="${canOrder ? "opacity:.75;cursor:not-allowed;" : "opacity:.55;cursor:not-allowed;"}">${canOrder ? "請先計算報價" : (!accepting ? "暫停接單" : "測試階段｜暫不開放下單")}</button>
-              <p class="service-description">${escapeHtml(item?.description || "價格會按目前進度、目標及賽季剩餘時間即時計算。")}</p>
+          <div id="${anchor}" class="service-block">
+            <div class="service-head"><div>
+              <div class="num">${m.code}</div><div class="icon">${m.icon}</div>
+              <h3>${escapeHtml(category)}</h3>
+              <p class="muted">${escapeHtml(categoryDescription)}</p>
+              <div class="tags">${displayTags.map(tag => `<span class="tag">${escapeHtml(tag)}</span>`).join("")}</div>
+            </div></div>
+            <div class="price">
+              <div class="num">PUBG MOBILE BOOSTING</div>
+              <h4 style="margin:14px 0;">進 Discord 伺服器跟打手溝通</h4>
+              <p class="service-description">由打手了解你的需求並提供報價；你確認價格後，才會進入 TON618 Studio 付款流程。</p>
+              <button type="button" data-service="${escapeAttribute(serviceValue)}" ${canOrder ? "" : "disabled"}>${canOrder ? "提交代打需求 ↗" : (!accepting ? "暫停接單" : "暫未開放")}</button>
             </div>
           </div>`;
       }
@@ -1391,7 +1403,7 @@ detectVisitorCurrency();
   `;
 
   const pubgmStatus = await getPubgmOrderStatus();
-  const availableServices = (data || []).filter(item => isPubgmServiceAccepting(item.service, pubgmStatus));
+  const availableServices = (data || []).filter(item => isPubgmServiceAccepting(item.service, pubgmStatus, [item]));
 
   if (pubgmStatus.unavailable) {
     const warning = document.createElement("option");
@@ -1420,7 +1432,22 @@ detectVisitorCurrency();
 
 loadOrderServices();
 const serviceSelect = document.getElementById("service");
-serviceSelect?.addEventListener("change", async () => { updateOrderPricePreview(); if (couponCodeInput?.value.trim()) await validateCouponCode(); });
+function updatePubgmFormFields() {
+  const wrap = document.getElementById("customerDiscordIdWrap");
+  const input = document.getElementById("customerDiscordId");
+  const isPubgm = isPubgmSelection(serviceSelect?.value || "");
+  if (wrap) wrap.hidden = !isPubgm;
+  if (input) { input.required = isPubgm; if (!isPubgm) input.value = ""; }
+  const couponBox = document.querySelector(".coupon-box");
+  const couponStatusBox = document.getElementById("couponStatus");
+  if (couponBox) couponBox.hidden = isPubgm;
+  if (couponStatusBox) couponStatusBox.hidden = isPubgm;
+}
+serviceSelect?.addEventListener("change", async () => {
+  updatePubgmFormFields();
+  updateOrderPricePreview();
+  if (couponCodeInput?.value.trim() && !isPubgmSelection(serviceSelect.value)) await validateCouponCode();
+});
 const orderForm = document.getElementById("orderForm");
 const statusText = document.getElementById("status");
 const submitButton = document.getElementById("submitBtn");
@@ -1557,11 +1584,17 @@ orderForm.addEventListener("submit", async event => {
     const contactType = formData.get("contactType");
     const contact = formData.get("contact")?.trim();
     const service = formData.get("service");
+    const customerDiscordId = formData.get("customerDiscordId")?.trim() || "";
+    const isPubgmOrder = isPubgmSelection(service);
     const details = formData.get("details")?.trim();
     const materials = formData.get("materials")?.trim() || "";
     const couponCode = couponCodeInput?.value.trim().toUpperCase() || "";
 
-    if (couponCode && !currentCoupon) {
+    if (isPubgmOrder && !/^\d{17,20}$/.test(customerDiscordId)) {
+      throw new Error("請輸入正確的 Discord 使用者 ID（17–20 位數字）。");
+    }
+
+    if (!isPubgmOrder && couponCode && !currentCoupon) {
       const valid = await validateCouponCode();
       if (!valid) throw new Error("請先套用有效的優惠碼。");
     }
@@ -1621,6 +1654,7 @@ orderForm.addEventListener("submit", async event => {
         name,
         contactType,
         contact,
+        customerDiscordId,
         service,
         details,
         materials,
@@ -1642,14 +1676,17 @@ orderForm.addEventListener("submit", async event => {
         <h3>委託已成功提交</h3>
         <p>你的訂單編號是 <strong>${result.order_number}</strong></p>
         <p>請保存訂單編號，之後可以用它查詢進度。</p>
-        <button type="button" class="pay-order-btn" data-order-number="${result.order_number}">
-          立即付款 HKD ${result.price}
-        </button>
+        ${result.order_type === "pubgm_boost"
+          ? "<p>代打需求已提交。請進入 Discord 伺服器與打手溝通；收到報價並確認後，才會前往 TON618 Studio 付款。</p>"
+          : `<button type="button" class="pay-order-btn" data-order-number="${result.order_number}">立即付款 HKD ${result.price}</button>`
+        }
       </div>
     `;
 
     orderForm.reset();
     selectedPubgmBoost = null;
+    updatePubgmFormFields();
+    updateOrderPricePreview();
 
     requestAnimationFrame(() => {
       statusText.scrollIntoView({
