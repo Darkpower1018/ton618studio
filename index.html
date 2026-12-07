@@ -1176,9 +1176,13 @@ async function loadServices() {
         const accepting = isPubgmServiceAccepting(category, pubgmStatus);
         const canOrder = Boolean(item?.active && accepting);
         const serviceValue = item ? `${item.service}｜${item.package} HKD ${item.price}` : "";
-        const tiers = ["青銅 V","青銅 IV","青銅 III","青銅 II","青銅 I","白銀 V","白銀 IV","白銀 III","白銀 II","白銀 I","黃金 V","黃金 IV","黃金 III","黃金 II","黃金 I","白金 V","白金 IV","白金 III","白金 II","白金 I","鑽石 V","鑽石 IV","鑽石 III","鑽石 II","鑽石 I","皇冠 V","皇冠 IV","皇冠 III","皇冠 II","皇冠 I","王牌 1 星","王牌 2 星","王牌 3 星","王牌 4 星","王牌 5 星","王牌大師 6 星","王牌大師 7 星","王牌大師 8 星","王牌大師 9 星","王牌大師 10 星","王牌統治者 11 星","王牌統治者 12 星","王牌統治者 13 星","王牌統治者 14 星","王牌統治者 15 星","戰神"];
-        const tierOptions = tiers.map((tier,index) => `<option value="${tier}" ${index===0?"selected":""}>${tier}</option>`).join("");
-        const targetTierOptions = tiers.slice(1).map(tier=>`<option value="${tier}">${tier}</option>`).join("");
+        const ranks = ["熱血青銅","不屈白銀","英勇黃金","堅韌鉑金","不朽星鑽","榮耀皇冠","王牌"];
+        const rankOptions = ranks.map((rank,index) => `<option value="${rank}" ${index===0?"selected":""}>${rank}</option>`).join("");
+        const subrankOptions = ["V","IV","III","II","I"].map((level,index) => `<option value="${level}" ${index===0?"selected":""}>${level}</option>`).join("");
+        const rankFields = (which) => `
+          <label>${which === "current" ? "目前" : "目標"}段位<select data-pubgm-type="rank" data-pubgm-field="${which}Rank">${rankOptions}</select></label>
+          <label data-rank-subtier-wrap="${which}">${which === "current" ? "目前" : "目標"}小階<select data-pubgm-type="rank" data-pubgm-field="${which}Subtier">${subrankOptions}</select></label>
+          <label data-rank-stars-wrap="${which}" hidden>${which === "current" ? "目前" : "目標"}王牌星數<input type="number" min="1" max="100" step="1" value="1" data-pubgm-type="rank" data-pubgm-field="${which}Stars" placeholder="輸入目前星數"></label>`;
         return `
           <div id="${anchor}" class="service-block pubgm-service-block">
             <div class="service-head"><div><div class="num">${m.code}</div><div class="icon">${m.icon}</div><h3>${escapeHtml(category)}</h3><p class="muted">${escapeHtml(categoryDescription)}</p><div class="tags">${displayTags.map(tag => `<span class="tag">${escapeHtml(tag)}</span>`).join("")}</div></div></div>
@@ -1186,8 +1190,8 @@ async function loadServices() {
               <small>PUBG MOBILE BOOSTING</small>
               <h3>${isRank ? "選擇段位" : "選擇積分目標"}</h3>
               ${isRank ? `
-                <label>目前段位<select data-pubgm-type="rank" data-pubgm-field="currentRank">${tierOptions}</select></label>
-                <label>目標段位<select data-pubgm-type="rank" data-pubgm-field="targetRank">${targetTierOptions}</select></label>
+                ${rankFields("current")}
+                ${rankFields("target")}
               ` : `
                 <label>目前巔峰積分<input type="number" min="0" step="1" value="0" data-pubgm-type="peak" data-pubgm-field="currentPoints" placeholder="輸入目前積分"></label>
                 <label>目標巔峰積分<input type="number" min="1" step="1" value="100" data-pubgm-type="peak" data-pubgm-field="targetPoints" placeholder="輸入目標積分"></label>
@@ -1267,7 +1271,11 @@ async function loadServices() {
       ).join("") +
       `<a href="#works">作品</a><a href="#order">下單</a><a href="#lookup">查詢訂單</a>`;
   }
-  if (document.querySelector('[data-pubgm-quote="rank"]')) updatePubgmCardQuote("rank");
+  if (document.querySelector('[data-pubgm-quote="rank"]')) {
+    updateRankFieldVisibility("current");
+    updateRankFieldVisibility("target");
+    updatePubgmCardQuote("rank");
+  }
   if (document.querySelector('[data-pubgm-quote="peak"]')) updatePubgmCardQuote("peak");
 }
 
@@ -1406,6 +1414,13 @@ const submitButton = document.getElementById("submitBtn");
 
 /* 點擊價格套餐 → 自動選擇服務並滑到下單區 */
 let selectedPubgmBoost = null;
+function updateRankFieldVisibility(which) {
+  const rank = document.querySelector(`[data-pubgm-field="${which}Rank"]`)?.value;
+  const sub = document.querySelector(`[data-rank-subtier-wrap="${which}"]`);
+  const stars = document.querySelector(`[data-rank-stars-wrap="${which}"]`);
+  if (sub) sub.hidden = rank === "王牌";
+  if (stars) stars.hidden = rank !== "王牌";
+}
 async function updatePubgmCardQuote(type) {
   const card = document.querySelector(`[data-pubgm-quote="${type}"]`);
   if (!card) return;
@@ -1430,7 +1445,11 @@ async function updatePubgmCardQuote(type) {
 }
 document.addEventListener("change", event => {
   const field = event.target.closest("[data-pubgm-type][data-pubgm-field]");
-  if (field) updatePubgmCardQuote(field.dataset.pubgmType);
+  if (!field) return;
+  if (field.dataset.pubgmType === "rank" && (field.dataset.pubgmField === "currentRank" || field.dataset.pubgmField === "targetRank")) {
+    updateRankFieldVisibility(field.dataset.pubgmField.replace("Rank",""));
+  }
+  updatePubgmCardQuote(field.dataset.pubgmType);
 });
 document.addEventListener("click", event => { 
   const field = event.target.closest("[data-pubgm-quote-button]");
