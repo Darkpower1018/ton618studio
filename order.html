@@ -166,6 +166,7 @@ async function loadPayPalSdk(){
 
 async function setupPaymentMethods(){
   if(!activeOrder || activeOrder.payment_status==="paid" || activeOrder.status==="cancelled") return;
+  if(activeOrder.order_type==="pubgm_boost" && !activeOrder.accepted_quote_id) return;
 
   const box=document.getElementById("paymentBox");
   const loading=document.getElementById("paymentLoading");
@@ -536,14 +537,14 @@ async function lookup(){
   btn.disabled=true;
 
   try{
-    const {data,error}=await supabaseClient.rpc("lookup_order",{
-      p_order_number:orderNumber,
-      p_contact:contact
+    const response=await fetch("/api/lookup-order",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({orderNumber,identifier:contact})
     });
-
-    if(error)throw error;
-
-    const order=data?.[0];
+    const lookupData=await response.json();
+    if(!response.ok)throw new Error(lookupData.error||"查詢訂單失敗。");
+    const order=lookupData.order;
 
     if(!order){
       setStatus("找不到訂單，請確認資料是否正確。");
@@ -561,6 +562,8 @@ async function lookup(){
     }[order.status]||order.status;
 
     const paymentText=order.payment_status==="paid"?"✓ 已付款":"尚未付款";
+    const waitingForBoosterQuote=order.order_type==="pubgm_boost" && !order.accepted_quote_id;
+    const displayedPrice=waitingForBoosterQuote?"等待打手報價":"HKD $"+String(order.price);
 
     result.innerHTML=`
       <div class="card">
@@ -568,10 +571,11 @@ async function lookup(){
         <h2>${escapeHtml(order.service)}｜${escapeHtml(order.package)}</h2>
         <div class="row">狀態：<strong>${escapeHtml(statusText)}</strong></div>
         <div class="row">付款：<strong>${escapeHtml(paymentText)}</strong></div>
-        <div class="row">價格：<strong>HKD $${escapeHtml(String(order.price))}</strong></div>
+        <div class="row">價格：<strong>${escapeHtml(displayedPrice)}</strong></div>
         <div class="row">需求：<strong>${escapeHtml(order.details)}</strong></div>
 
-        ${order.payment_status!=="paid" && order.status!=="cancelled" ? `
+        ${waitingForBoosterQuote ? "<div class='payment-box'><h3>等待打手報價</h3><p>你的代打需求已提交。請到 Discord 私人訂單頻道與打手溝通；確認報價後，這裡才會顯示付款方式。</p></div>" : ""}
+        ${!waitingForBoosterQuote && order.payment_status!=="paid" && order.status!=="cancelled" ? `
           <div class="payment-box" id="paymentBox">
             <h3>選擇付款方式</h3>
             <p class="small">付款由 PayPal 安全處理。實際可用的付款方式會依你的裝置、地區與 PayPal 商家資格自動顯示。</p>
@@ -614,7 +618,7 @@ async function lookup(){
       </div>
     `;
 
-    if(order.payment_status!=="paid" && order.status!=="cancelled"){
+    if(!waitingForBoosterQuote && order.payment_status!=="paid" && order.status!=="cancelled"){
       setupPaymentMethods();
     }
   }catch(error){
