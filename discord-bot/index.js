@@ -133,7 +133,7 @@ async function handleClaim(interaction,orderId){
 async function handleRelease(interaction,orderId){
   const {data:released,error}=await supabase.from("orders")
     .update({booster_release_requested:true})
-    .eq("id",orderId).eq("order_type","pubgm_boost").eq("status","pending").eq("payment_status","unpaid").is("accepted_quote_id",null).eq("assigned_booster_discord_id",interaction.user.id)
+    .eq("id",orderId).eq("order_type","pubgm_boost").eq("status","pending").eq("payment_status","unpaid").is("accepted_quote_id",null).eq("booster_release_requested",false).eq("assigned_booster_discord_id",interaction.user.id)
     .select("id").maybeSingle();
   if(error) throw error;
   if(!released) return interaction.reply({content:"無法重新釋出：你可能已不是接單者，或訂單已付款／開始處理。",ephemeral:true});
