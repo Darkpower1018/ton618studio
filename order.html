@@ -74,9 +74,10 @@ a{color:#b69aff}
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/api/public-config.js"></script>
 <script>
-const SUPABASE_URL="https://qtceqmnbeobsndpwnisf.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY="sb_publishable_RzkPac46JOSRgGi2k34Jug_ddHxE-Nh";
+const SUPABASE_URL=window.TON618_SUPABASE_CONFIG.url;
+const SUPABASE_PUBLISHABLE_KEY=window.TON618_SUPABASE_CONFIG.publishableKey;
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 
 const form=document.getElementById("lookupForm");
