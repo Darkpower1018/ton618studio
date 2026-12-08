@@ -113,16 +113,16 @@ async function memberHasRole(member,roleName){
 }
 async function handleClaim(interaction,orderId){
   const member=await interaction.guild.members.fetch(interaction.user.id);
-  const {data:order,error:readError}=await supabase.from("orders").select("id,service,package,order_type,status,payment_status,assigned_booster_discord_id").eq("id",orderId).maybeSingle();
+  const {data:order,error:readError}=await supabase.from("orders").select("id,service,package,order_type,status,payment_status,assigned_booster_discord_id,accepted_quote_id").eq("id",orderId).maybeSingle();
   if(readError||!order||order.order_type!=="pubgm_boost") return interaction.reply({content:"找不到這張代打訂單。",ephemeral:true});
   const peak=isPeakOrder(order);
   const senior=await memberHasRole(member,ROLE_NAMES.senior);
   const general=await memberHasRole(member,ROLE_NAMES.general);
   if(peak?!senior:!(senior||general)) return interaction.reply({content:peak?"巔峰賽訂單只開放「高級打手」接單。":"你需要「一般打手」或「高級打手」身分組才能接單。",ephemeral:true});
-  if(order.status!=="pending"||order.payment_status!=="unpaid") return interaction.reply({content:"這張訂單已不在可接單狀態。",ephemeral:true});
+  if(order.status!=="pending"||order.payment_status!=="unpaid"||order.accepted_quote_id) return interaction.reply({content:"這張訂單已不在可接單狀態。",ephemeral:true});
   const {data:claimed,error}=await supabase.from("orders")
     .update({assigned_booster_discord_id:interaction.user.id})
-    .eq("id",orderId).eq("order_type","pubgm_boost").eq("status","pending").eq("payment_status","unpaid").is("assigned_booster_discord_id",null)
+    .eq("id",orderId).eq("order_type","pubgm_boost").eq("status","pending").eq("payment_status","unpaid").is("accepted_quote_id",null).is("assigned_booster_discord_id",null)
     .select("id").maybeSingle();
   if(error) throw error;
   if(!claimed) return interaction.reply({content:"慢了一步！這張訂單已被其他打手接走，請搶其他訂單。",ephemeral:true});
@@ -132,7 +132,7 @@ async function handleClaim(interaction,orderId){
 async function handleRelease(interaction,orderId){
   const {data:released,error}=await supabase.from("orders")
     .update({assigned_booster_discord_id:null,accepted_quote_id:null,studio_fee_amount:0,booster_payout_amount:0})
-    .eq("id",orderId).eq("order_type","pubgm_boost").eq("status","pending").eq("payment_status","unpaid").eq("assigned_booster_discord_id",interaction.user.id)
+    .eq("id",orderId).eq("order_type","pubgm_boost").eq("status","pending").eq("payment_status","unpaid").is("accepted_quote_id",null).eq("assigned_booster_discord_id",interaction.user.id)
     .select("id").maybeSingle();
   if(error) throw error;
   if(!released) return interaction.reply({content:"無法重新釋出：你可能已不是接單者，或訂單已付款／開始處理。",ephemeral:true});
