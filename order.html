@@ -563,8 +563,9 @@ async function lookup(){
     }[order.status]||order.status;
 
     const paymentText=order.payment_status==="paid"?"✓ 已付款":"尚未付款";
+    const waitingForBoosterSwitch=order.order_type==="pubgm_boost" && Boolean(order.booster_release_requested);
     const waitingForBoosterQuote=order.order_type==="pubgm_boost" && !order.accepted_quote_id;
-    const displayedPrice=waitingForBoosterQuote?"等待打手報價":"HKD $"+String(order.price);
+    const displayedPrice=waitingForBoosterSwitch?"等待更換打手":waitingForBoosterQuote?"等待打手報價":"HKD $"+String(order.price);
 
     result.innerHTML=`
       <div class="card">
@@ -575,7 +576,8 @@ async function lookup(){
         <div class="row">價格：<strong>${escapeHtml(displayedPrice)}</strong></div>
         <div class="row">需求：<strong>${escapeHtml(order.details)}</strong></div>
 
-        ${waitingForBoosterQuote ? "<div class='payment-box'><h3>等待打手報價</h3><p>你的代打需求已提交。請到 Discord 私人訂單頻道與打手溝通；確認報價後，這裡才會顯示付款方式。</p></div>" : ""}
+        ${waitingForBoosterSwitch ? "<div class=\'payment-box\'><h3>打手提出更換</h3><p>目前打手與你未能談妥價格。若你希望由其他打手接手，請按下方按鈕；按下後訂單才會重新發佈到 Discord 搶單頻道。</p><button type=\'button\' id=\'switchBoosterBtn\'>換個打手</button></div>" : ""}
+        ${!waitingForBoosterSwitch && waitingForBoosterQuote ? "<div class=\'payment-box\'><h3>等待打手報價</h3><p>你的代打需求已提交。請到 Discord 私人訂單頻道與打手溝通；確認報價後，這裡才會顯示付款方式。</p></div>" : ""}
         ${!waitingForBoosterQuote && order.payment_status!=="paid" && order.status!=="cancelled" ? `
           <div class="payment-box" id="paymentBox">
             <h3>選擇付款方式</h3>
@@ -619,7 +621,25 @@ async function lookup(){
       </div>
     `;
 
-    if(!waitingForBoosterQuote && order.payment_status!=="paid" && order.status!=="cancelled"){
+    if(waitingForBoosterSwitch){
+      const switchButton=document.getElementById("switchBoosterBtn");
+      switchButton.addEventListener("click",async()=>{
+        switchButton.disabled=true;
+        switchButton.textContent="正在確認……";
+        try{
+          const response=await fetch("/api/lookup-order",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({orderNumber,identifier:contact,action:"customer_switch_booster"})});
+          const data=await response.json();
+          if(!response.ok)throw new Error(data.error||"無法更換打手，請稍後再試。");
+          setStatus("✓ 已確認更換打手，訂單將重新進入 Discord 搶單頻道。","success");
+          await lookup();
+        }catch(error){
+          setStatus(error.message,"error");
+          switchButton.disabled=false;
+          switchButton.textContent="換個打手";
+        }
+      });
+    }
+    if(!waitingForBoosterSwitch && !waitingForBoosterQuote && order.payment_status!=="paid" && order.status!=="cancelled"){
       setupPaymentMethods();
     }
   }catch(error){
