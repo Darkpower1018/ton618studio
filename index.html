@@ -740,16 +740,16 @@ footer{padding:35px 5vw;border-top:1px solid #ffffff12;display:flex;justify-cont
 
 <!-- Supabase JavaScript -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/api/public-config.js"></script>
 
 <script>
 /* ================================
    Supabase 設定
 ================================ */
 
-const SUPABASE_URL = "https://qtceqmnbeobsndpwnisf.supabase.co";
+const SUPABASE_URL = window.TON618_SUPABASE_CONFIG.url;
 
-const SUPABASE_PUBLISHABLE_KEY =
-  "sb_publishable_RzkPac46JOSRgGi2k34Jug_ddHxE-Nh";
+const SUPABASE_PUBLISHABLE_KEY = window.TON618_SUPABASE_CONFIG.publishableKey;
 
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
