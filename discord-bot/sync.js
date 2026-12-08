@@ -3,6 +3,8 @@ for(const key of required){
   if(!process.env[key]) throw new Error(`Missing environment variable: ${key}`);
 }
 
+const {isDevelopmentSupabaseUrl}=require("./lib/dev-supabase");
+if(!isDevelopmentSupabaseUrl(process.env.SUPABASE_URL)){console.error("Safety stop: sync script must connect to the TON618 development Supabase project, not production.");process.exit(1)}
 const DISCORD_API="https://discord.com/api/v10";
 const STATUS={
   pending:{label:"待處理",emoji:"🟡"},
