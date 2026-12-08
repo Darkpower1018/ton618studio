@@ -62,12 +62,12 @@ function pubgmEmbed(order){
   const assigned=Boolean(order.assigned_booster_discord_id);
   return new EmbedBuilder()
     .setColor(assigned?0x4267a8:0x8d6be8)
-    .setTitle(assigned?"🟦 PUBGM 訂單｜已有人接單":"🆕 PUBGM 代打新訂單")
+    .setTitle(order.booster_release_requested?"🟠 等待客戶確認換打手":assigned?"🟦 PUBGM 訂單｜已有人接單":"🆕 PUBGM 代打新訂單")
     .setDescription(`**訂單編號：** ${order.order_number||order.id}\n**服務：** ${order.service||"PUBGM"}\n**需求／套餐：** ${order.package||"—"}`)
     .addFields(
       {name:"客戶",value:truncate(order.customer_name,200),inline:true},
       {name:"客戶 Discord ID",value:order.customer_discord_id?`\`${order.customer_discord_id}\``:"未提供",inline:true},
-      {name:"報價狀態",value:"尚待打手與客戶確認",inline:true},
+      {name:"報價狀態",value:order.booster_release_requested?"打手已提出釋出，等待客戶按「換個打手」":"尚待打手與客戶確認",inline:true},
       {name:"需求詳情",value:truncate(order.details,900)}
     )
     .addFields(assigned?{name:"目前接單打手",value:`<@${order.assigned_booster_discord_id}>`,inline:true}:{name:"接單狀態",value:"等待符合資格的打手搶單",inline:true})
@@ -75,6 +75,7 @@ function pubgmEmbed(order){
     .setFooter({text:"TON618 Studio｜PUBG Mobile"});
 }
 function pubgmButtons(order){
+  if(order.booster_release_requested) return [];
   if(order.assigned_booster_discord_id){
     return [new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId(`pubgm:release:${order.id}`).setLabel("重新釋出訂單").setStyle(ButtonStyle.Secondary)
@@ -86,7 +87,7 @@ function pubgmButtons(order){
 }
 async function syncPubgmOrders(){
   const {data:orders,error}=await supabase.from("orders")
-    .select("id,order_number,customer_name,service,package,price,status,payment_status,created_at,details,customer_discord_id,assigned_booster_discord_id,discord_channel_id,discord_claim_message_id")
+    .select("id,order_number,customer_name,service,package,price,status,payment_status,created_at,details,customer_discord_id,assigned_booster_discord_id,booster_release_requested,discord_channel_id,discord_claim_message_id")
     .eq("order_type","pubgm_boost").eq("status","pending").eq("payment_status","unpaid")
     .order("created_at",{ascending:true});
   if(error) throw error;
@@ -131,7 +132,7 @@ async function handleClaim(interaction,orderId){
 }
 async function handleRelease(interaction,orderId){
   const {data:released,error}=await supabase.from("orders")
-    .update({assigned_booster_discord_id:null,accepted_quote_id:null,studio_fee_amount:0,booster_payout_amount:0})
+    .update({booster_release_requested:true})
     .eq("id",orderId).eq("order_type","pubgm_boost").eq("status","pending").eq("payment_status","unpaid").is("accepted_quote_id",null).eq("assigned_booster_discord_id",interaction.user.id)
     .select("id").maybeSingle();
   if(error) throw error;
@@ -139,7 +140,7 @@ async function handleRelease(interaction,orderId){
   const {error:quoteError}=await supabase.from("pubgm_quotes").update({status:"withdrawn",updated_at:new Date().toISOString()})
     .eq("order_id",orderId).eq("booster_discord_id",interaction.user.id).eq("status","pending");
   if(quoteError) console.error("Could not withdraw old pending quote:",quoteError.message);
-  await interaction.reply({content:"🔄 訂單已重新釋出，其他符合資格的打手現在可以重新搶單。原訂單編號及客戶資料會保留。",ephemeral:true});
+  await interaction.reply({content:"📩 已通知客戶確認是否更換打手。客戶按下「換個打手」後，訂單才會重新出現在搶單頻道。",ephemeral:true});
   await syncPubgmOrders();
 }
 
