@@ -19,6 +19,8 @@ const CHANNELS={
   peak:process.env.PEAK_CHANNEL_ID||"1579657423457878097"
 };
 const ROLE_NAMES={general:"一般打手",senior:"高級打手"};
+const DEV_SUPABASE_URL="https://sdkcfhlmwdkmubseruih.supabase.co";
+if(process.env.SUPABASE_URL!==DEV_SUPABASE_URL){console.error("Safety stop: Discord bot must connect to the TON618 development Supabase project, not production.");process.exit(1)}
 const supabase=createClient(process.env.SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false}});
 const client=new Client({intents:[GatewayIntentBits.Guilds]});
 
