@@ -756,6 +756,13 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_PUBLISHABLE_KEY
 );
 
+// Public portfolio media remains read-only on the production Storage bucket.
+// The Preview database and all editable records remain isolated in the Preview project.
+const WORKS_STORAGE_BASE_URL = "https://qtceqmnbeobsndpwnisf.supabase.co/storage/v1/object/public/works/";
+function getWorksPublicUrl(storagePath) {
+  return WORKS_STORAGE_BASE_URL + String(storagePath || "").split("/").map(encodeURIComponent).join("/");
+}
+
 let pubgmOrderStatusCache = null;
 function getPubgmBoostType(serviceName, packageName = "") {
   const value = String(serviceName || "") + " " + String(packageName || "");
@@ -1162,8 +1169,7 @@ async function loadServices() {
     .maybeSingle();
 
   if (gunsyncMedia?.storage_path) {
-    const { data: mediaUrlData } = supabaseClient.storage.from("works").getPublicUrl(gunsyncMedia.storage_path);
-    gunsyncVideoUrl = mediaUrlData?.publicUrl || "";
+    gunsyncVideoUrl = getWorksPublicUrl(gunsyncMedia.storage_path);
   }
 
   const fallbackMeta = {
@@ -1348,8 +1354,7 @@ async function loadWorks() {
     const imageExt = ["jpg","jpeg","png","webp","gif"];
     const videoExt = ["mp4","webm","mov","m4v"];
     const audioExt = ["mp3","wav","m4a","ogg","aac","flac"];
-    const { data: publicData } = supabaseClient.storage.from("works").getPublicUrl(work.storage_path);
-    const url = publicData?.publicUrl || "";
+    const url = getWorksPublicUrl(work.storage_path);
     const mime = work.mime_type || "application/octet-stream";
 
     let media = '<a href="' + escapeAttribute(url) + '" target="_blank" rel="noopener noreferrer">查看作品 ↗</a>';
