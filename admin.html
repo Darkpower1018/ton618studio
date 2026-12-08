@@ -14,6 +14,7 @@
   <title>能量工作室｜管理後台</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
+<script src="/api/public-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js"></script>
 
   <style>
@@ -1060,10 +1061,10 @@
 <script>
 
   const SUPABASE_URL =
-    "https://qtceqmnbeobsndpwnisf.supabase.co";
+    window.TON618_SUPABASE_CONFIG.url;
 
   const SUPABASE_PUBLISHABLE_KEY =
-    "sb_publishable_RzkPac46JOSRgGi2k34Jug_ddHxE-Nh";
+    window.TON618_SUPABASE_CONFIG.publishableKey;
 
   const supabaseClient =
     window.supabase.createClient(
