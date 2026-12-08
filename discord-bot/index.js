@@ -32,7 +32,7 @@ const STATUS={
 function statusText(value){const s=STATUS[value]||{label:value||"未知",emoji:"⚪"};return `${s.emoji} ${s.label}`;}
 function money(value){const n=Number(value);return Number.isFinite(n)?`HKD $${n}`:"未設定";}
 function orderLine(o){return [`**#${o.order_number||o.id}**`,statusText(o.status||"pending"),o.service||"未指定服務",o.package||"未指定套餐",money(o.price)].join(" · ");}
-function isPeakOrder(order){return /巔峰賽|PUBGM\\s*PEAK|ULTIMATE\\s*ROYALE/i.test(`${order.service||""} ${order.package||""}`);}
+function isPeakOrder(order){return /巔峰賽|PUBGM\s*PEAK|ULTIMATE\s*ROYALE/i.test(`${order.service||""} ${order.package||""}`);}
 function channelFor(order){return CHANNELS[isPeakOrder(order)?"peak":"rank"];}
 function truncate(value,max=900){const s=String(value||"—");return s.length>max?s.slice(0,max-1)+"…":s;}
 
