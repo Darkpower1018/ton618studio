@@ -1,8 +1,15 @@
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
 function json(res,status,body){res.status(status).json(body);}
 export default async function handler(req,res){
- if(req.method!=="POST"){res.setHeader("Allow","POST");return json(res,405,{error:"Method not allowed"});}
+ if(req.method==="GET"){
+  if(!SUPABASE_URL||!SUPABASE_PUBLISHABLE_KEY){res.setHeader("Cache-Control","no-store");return json(res,503,{error:"Supabase public configuration is missing."});}
+  res.setHeader("Content-Type","application/javascript; charset=utf-8");
+  res.setHeader("Cache-Control","no-store");
+  return res.status(200).send("window.TON618_SUPABASE_CONFIG = Object.freeze("+JSON.stringify({url:SUPABASE_URL,publishableKey:SUPABASE_PUBLISHABLE_KEY})+");");
+ }
+ if(req.method!=="POST"){res.setHeader("Allow","GET, POST");return json(res,405,{error:"Method not allowed"});}
  if(!SUPABASE_URL||!SUPABASE_SERVICE_ROLE_KEY)return json(res,500,{error:"Server 尚未設定 Supabase server credentials。"});
  try{
   const body=req.body||{}; const orderNumber=String(body.orderNumber||"").trim(); const identifier=String(body.identifier||"").trim();
