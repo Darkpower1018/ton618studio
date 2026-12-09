@@ -1486,7 +1486,10 @@ function updatePubgmFormFields() {
   if (input) { input.required = isPubgm; if (!isPubgm) input.value = ""; }
   if (boostFields) { boostFields.hidden = !isPubgm; boostFields.style.display = isPubgm ? "block" : "none"; }
   if (rankFields) rankFields.hidden = type !== "rank";
-  if (peakFields) peakFields.hidden = type !== "peak";
+  if (peakFields) {
+    peakFields.hidden = type !== "peak";
+    peakFields.querySelectorAll("input").forEach(field => { field.required = type === "peak"; });
+  }
   selectedPubgmBoost = null;
   const goalMode = document.getElementById("pubgmWarGodMode");
   if (goalMode) { goalMode.value = ""; goalMode.required = false; }
@@ -1520,8 +1523,14 @@ function updateRankFieldVisibility(which) {
   const sub = document.querySelector(`[data-rank-subtier-wrap="${which}"]`);
   const stars = document.querySelector(`[data-rank-stars-wrap="${which}"]`);
   const usesStars = rank === "王牌" || rank === "無敵戰神";
+  const rankSelect = document.querySelector(`[data-pubgm-field="${which}Rank"]`);
+  const subSelect = sub?.querySelector("select");
+  const starsInput = stars?.querySelector("input");
+  if (rankSelect) rankSelect.required = true;
   if (sub) sub.hidden = usesStars;
   if (stars) stars.hidden = !usesStars;
+  if (subSelect) subSelect.required = !usesStars;
+  if (starsInput) starsInput.required = usesStars;
   if (which === "target") {
     const modeWrap = document.getElementById("pubgmWarGodModeWrap");
     const modeSelect = document.getElementById("pubgmWarGodMode");
@@ -1531,28 +1540,6 @@ function updateRankFieldVisibility(which) {
   }
   const label = stars?.querySelector("input")?.closest("label");
   if (label) label.firstChild.textContent = (which === "current" ? "目前" : "目標") + rank + "星數";
-}
-async function updatePubgmCardQuote(type) {
-  const card = document.querySelector(`[data-pubgm-quote="${type}"]`);
-  if (!card) return;
-  selectedPubgmBoost = null;
-  const chooseButton = document.querySelector(`[data-pubgm-quote-button="${type}"]`);
-  if (chooseButton) { chooseButton.disabled = true; chooseButton.textContent = "正在計算報價……"; }
-  const fields = Array.from(document.querySelectorAll(`[data-pubgm-type="${type}"][data-pubgm-field]`));
-  const boost = Object.fromEntries(fields.map(field => [field.dataset.pubgmField, type === "peak" ? Number(field.value) : field.value]));
-  card.textContent = "正在計算報價……";
-  try {
-    const response = await fetch("/api/create-order", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"quote",boostType:type,boost})});
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "暫時無法報價。");
-    card.textContent = "資料已確認。實際價格將由 Discord 打手報價，確認後才付款。";
-    card.dataset.quote = JSON.stringify({price:result.price,boost});
-    if (chooseButton && chooseButton.dataset.pubgmOrderEnabled === "true") { chooseButton.disabled = false; chooseButton.textContent = "需求資料已確認"; chooseButton.style.opacity = "1"; chooseButton.style.cursor = "pointer"; }
-  } catch(error) {
-    card.textContent = error.message;
-    card.dataset.quote = "";
-    if (chooseButton) { chooseButton.disabled = true; chooseButton.textContent = error.message.includes("不足 5 天") ? "賽季尾聲｜停止接單" : "暫時無法報價"; }
-  }
 }
 document.addEventListener("change", event => {
   const field = event.target.closest("[data-pubgm-type][data-pubgm-field]");
