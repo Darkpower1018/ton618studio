@@ -1483,7 +1483,14 @@ function updatePubgmFormFields() {
   if (wrap) { wrap.hidden = !isPubgm; wrap.style.display = isPubgm ? "grid" : "none"; }
   if (input) { input.required = isPubgm; if (!isPubgm) input.value = ""; }
   if (boostFields) { boostFields.hidden = !isPubgm; boostFields.style.display = isPubgm ? "block" : "none"; }
-  if (rankFields) rankFields.hidden = type !== "rank";
+  if (rankFields) {
+    rankFields.hidden = type !== "rank";
+    // 隱藏排位欄位時，清除之前選擇排位服務留下的 required，
+    // 否則切換到巔峰賽後，瀏覽器會因隱藏欄位未填而阻止表單提交。
+    if (type !== "rank") {
+      rankFields.querySelectorAll("input, select").forEach(field => { field.required = false; });
+    }
+  }
   if (peakFields) {
     peakFields.hidden = type !== "peak";
     peakFields.querySelectorAll("input").forEach(field => { field.required = type === "peak"; });
