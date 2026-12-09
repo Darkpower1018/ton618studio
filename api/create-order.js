@@ -103,6 +103,10 @@ export default async function handler(req, res) {
       const pricing = await getPubgmPricing(headers);
       try {
         boostQuote = calculatePubgmQuote(boostType, body.boost, pricing);
+        if (boostType === "rank" && body.boost?.targetRank === "無敵戰神" &&
+            !["達到戰神", "穩榜"].includes(String(body.boost?.targetMode || ""))) {
+          return json(res, 400, { error: "目標為無敵戰神時，請選擇「達到戰神」或「穩榜」。" });
+        }
       } catch (error) {
         return json(res, 400, { error: error.message || "代打需求資料無效。" });
       }
@@ -219,7 +223,11 @@ export default async function handler(req, res) {
           customer_name: customerName,
           contact_type: contactType,
           contact,
-          details: boostQuote ? boostQuote.description + (details ? "\n\n" + details : "") : details,
+          details: boostQuote
+            ? boostQuote.description +
+              (boostType === "rank" && body.boost?.targetRank === "無敵戰神" ? "\n\n戰神目標方案：" + body.boost.targetMode : "") +
+              (details ? "\n\n" + details : "")
+            : details,
           google_drive: materials,
           material_path: materialPath || null,
           coupon_code: appliedCoupon?.code || null,
