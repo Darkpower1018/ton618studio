@@ -24,7 +24,7 @@ async function getPayPalAccessToken() {
     `${process.env.PAYPAL_CLIENT_ID}:${process.env.PAYPAL_CLIENT_SECRET}`
   ).toString("base64");
 
-  const response = await fetch(`${getPayPalApiBaseUrl()}/v1/oauth2/token", {
+  const response = await fetch(`${getPayPalApiBaseUrl()}/v1/oauth2/token`, {
     method: "POST",
     headers: {
       Authorization: `Basic ${credentials}`,
@@ -54,7 +54,7 @@ async function supabaseRequest(path, options = {}) {
 }
 
 async function createPayPalOrder(order, accessToken, origin, paymentSource = null) {
-  const response = await fetch(`${getPayPalApiBaseUrl()}/v2/checkout/orders", {
+  const response = await fetch(`${getPayPalApiBaseUrl()}/v2/checkout/orders`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${accessToken}`,
