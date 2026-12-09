@@ -1,0 +1,7 @@
+name = "ton618-discord-bot-dev"
+main = "src/index.js"
+compatibility_date = "2025-11-01"
+workers_dev = true
+
+# This Worker is intentionally isolated from the website and production.
+# Secrets and development-only environment variables are configured in Cloudflare.
