@@ -1,3 +1,19 @@
+function getPayPalApiBaseUrl() {
+  const mode = (process.env.PAYPAL_MODE || "live").toLowerCase();
+
+  // Preview must never send test orders to the real PayPal environment.
+  if (process.env.VERCEL_ENV === "preview" && mode !== "sandbox") {
+    throw new Error("Preview deployment requires PAYPAL_MODE=sandbox.");
+  }
+  if (process.env.VERCEL_ENV === "production" && mode === "sandbox") {
+    throw new Error("Production deployment cannot use PayPal Sandbox.");
+  }
+
+  return mode === "sandbox"
+    ? "https://api-m.sandbox.paypal.com"
+    : "https://api-m.paypal.com";
+}
+
 const DISCORD_WEBHOOK_URL = process.env.DISCORD_WEBHOOK_URL;
 
 async function getPayPalAccessToken() {
@@ -5,7 +21,7 @@ async function getPayPalAccessToken() {
     `${process.env.PAYPAL_CLIENT_ID}:${process.env.PAYPAL_CLIENT_SECRET}`
   ).toString("base64");
 
-  const response = await fetch("https://api-m.paypal.com/v1/oauth2/token", {
+  const response = await fetch(`${getPayPalApiBaseUrl()}/v1/oauth2/token", {
     method: "POST",
     headers: {
       "Authorization": `Basic ${credentials}`,
@@ -79,7 +95,7 @@ export default async function handler(req, res) {
 
     const accessToken = await getPayPalAccessToken();
     const captureResponse = await fetch(
-      `https://api-m.paypal.com/v2/checkout/orders/${encodeURIComponent(paypal_order_id)}/capture`,
+      `${getPayPalApiBaseUrl()}/v2/checkout/orders/${encodeURIComponent(paypal_order_id)}/capture`,
       {
         method: "POST",
         headers: {
