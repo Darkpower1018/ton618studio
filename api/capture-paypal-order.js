@@ -116,6 +116,8 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "PayPal 尚未完成付款。" });
     }
 
+    const capture = captureData.purchase_units?.[0]?.payments?.captures?.[0];
+
     const updateResponse = await supabaseRequest(
       `/rest/v1/orders?order_number=eq.${encodeURIComponent(order_number)}`,
       {
@@ -123,6 +125,9 @@ export default async function handler(req, res) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           payment_status: "paid",
+          payment_provider: "paypal",
+          paypal_capture_id: capture?.id || null,
+          paid_at: capture?.create_time || new Date().toISOString(),
           stripe_session_id: paypal_order_id
         })
       }
