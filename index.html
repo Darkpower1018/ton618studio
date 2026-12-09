@@ -1348,12 +1348,10 @@ async function loadServices() {
       ).join("") +
       `<a href="#works">作品</a><a href="#order">下單</a><a href="#lookup">查詢訂單</a>`;
   }
-  if (document.querySelector('[data-pubgm-quote="rank"]')) {
+  if (document.getElementById("pubgmRankFields")) {
     updateRankFieldVisibility("current");
     updateRankFieldVisibility("target");
-    updatePubgmCardQuote("rank");
   }
-  if (document.querySelector('[data-pubgm-quote="peak"]')) updatePubgmCardQuote("peak");
 }
 
 function slugify(value) {
