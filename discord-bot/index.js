@@ -130,6 +130,45 @@ async function syncPubgmOrders(){
   }
   return openCount;
 }
+async function syncPaidPubgmNotifications(){
+  const {data:orders,error}=await supabase.from("orders")
+    .select("id,order_number,service,package,price,customer_name,customer_discord_id,assigned_booster_discord_id,studio_fee_amount,booster_payout_amount,paid_at,discord_payment_notified_at")
+    .eq("order_type","pubgm_boost").eq("payment_status","paid")
+    .is("discord_payment_notified_at",null).order("paid_at",{ascending:true}).limit(50);
+  if(error) throw error;
+  if(!orders?.length) return 0;
+  const channel=await client.channels.fetch(process.env.ORDERS_CHANNEL_ID);
+  if(!channel||!channel.isTextBased()) throw new Error("ORDERS_CHANNEL_ID 不是可發送訊息的文字頻道");
+  let sent=0;
+  for(const order of orders){
+    const amount=Number(order.price||0);
+    const fee=Number(order.studio_fee_amount ?? Math.round(amount*5)/100);
+    const payout=Number(order.booster_payout_amount ?? (amount-fee));
+    const embed=new EmbedBuilder()
+      .setColor(0x35b779)
+      .setTitle("💰 PUBGM 付款成功通知")
+      .setDescription("訂單 **"+(order.order_number||order.id)+"** 已完成 PayPal 付款。")
+      .addFields(
+        {name:"服務",value:truncate(order.service||"PUBGM",200),inline:true},
+        {name:"需求",value:truncate(order.package||"—",200),inline:true},
+        {name:"付款金額",value:money(amount),inline:true},
+        {name:"客戶",value:truncate(order.customer_name||"未提供",100),inline:true},
+        {name:"接單打手",value:order.assigned_booster_discord_id?"<@"+order.assigned_booster_discord_id+">":"未指派",inline:true},
+        {name:"工作室抽成（5%）",value:money(fee),inline:true},
+        {name:"打手應得（95%）",value:money(payout),inline:true}
+      )
+      .setTimestamp(order.paid_at?new Date(order.paid_at):new Date())
+      .setFooter({text:"TON618 Studio｜付款紀錄同步"});
+    await channel.send({embeds:[embed],allowedMentions:{parse:[]}});
+    const {error:updateError}=await supabase.from("orders")
+      .update({discord_payment_notified_at:new Date().toISOString()})
+      .eq("id",order.id).is("discord_payment_notified_at",null);
+    if(updateError) throw updateError;
+    sent++;
+  }
+  return sent;
+}
+
 async function memberHasRole(member,roleName){
   return member.roles.cache.some(role=>role.name===roleName);
 }
@@ -252,9 +291,9 @@ client.once("ready",async()=>{
   console.log(`Logged in as ${client.user.tag}`);
   const rest=new REST({version:"10"}).setToken(process.env.DISCORD_TOKEN);
   await rest.put(Routes.applicationGuildCommands(process.env.DISCORD_CLIENT_ID,process.env.DISCORD_GUILD_ID),{body:commands});
-  try{await refreshOrdersMessage();await syncPubgmOrders();console.log("Initial order sync complete.")}catch(e){console.error("Initial sync failed:",e)}
+  try{await refreshOrdersMessage();await syncPubgmOrders();const paymentNotices=await syncPaidPubgmNotifications();console.log("Initial order sync complete. Payment notifications sent:",paymentNotices)}catch(e){console.error("Initial sync failed:",e)}
   setInterval(async()=>{
-    try{await refreshOrdersMessage();await syncPubgmOrders()}
+    try{await refreshOrdersMessage();await syncPubgmOrders();await syncPaidPubgmNotifications()}
     catch(e){console.error("Scheduled sync failed:",e)}
   },30000);
 });
