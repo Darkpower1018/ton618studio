@@ -652,6 +652,52 @@ footer{padding:35px 5vw;border-top:1px solid #ffffff12;display:flex;justify-cont
 </select>
       </label>
 
+      <div id="pubgmBoostFields" class="pubgm-price-card" hidden style="grid-column:1/-1;padding:22px;border:1px solid rgba(174,125,224,.22);border-radius:6px;">
+        <div id="pubgmRankFields" hidden>
+          <div style="color:#d7c3ef;font-size:14px;margin-bottom:14px;">排位賽段位資料</div>
+          <label>目前段位
+            <select data-pubgm-type="rank" data-pubgm-field="currentRank">
+              <option value="">選擇目前段位</option>
+              <option>熱血青銅</option><option>不屈白銀</option><option>英勇黃金</option><option>堅韌鉑金</option><option>不朽星鑽</option><option>榮耀皇冠</option><option>王牌</option><option>無敵戰神</option>
+            </select>
+          </label>
+          <label data-rank-subtier-wrap="current" hidden>目前小階
+            <select data-pubgm-type="rank" data-pubgm-field="currentSubtier">
+              <option value="">選擇小階</option><option>V</option><option>IV</option><option>III</option><option>II</option><option>I</option>
+            </select>
+          </label>
+          <label data-rank-stars-wrap="current" hidden>目前星數
+            <input type="number" min="1" max="100" step="1" data-pubgm-type="rank" data-pubgm-field="currentStars" placeholder="輸入目前星數">
+          </label>
+          <label>目標段位
+            <select data-pubgm-type="rank" data-pubgm-field="targetRank">
+              <option value="">選擇目標段位</option>
+              <option>熱血青銅</option><option>不屈白銀</option><option>英勇黃金</option><option>堅韌鉑金</option><option>不朽星鑽</option><option>榮耀皇冠</option><option>王牌</option><option>無敵戰神</option>
+            </select>
+          </label>
+          <label data-rank-subtier-wrap="target" hidden>目標小階
+            <select data-pubgm-type="rank" data-pubgm-field="targetSubtier">
+              <option value="">選擇小階</option><option>V</option><option>IV</option><option>III</option><option>II</option><option>I</option>
+            </select>
+          </label>
+          <label data-rank-stars-wrap="target" hidden>目標星數
+            <input type="number" min="1" max="100" step="1" data-pubgm-type="rank" data-pubgm-field="targetStars" placeholder="輸入目標星數">
+          </label>
+        </div>
+        <div id="pubgmPeakFields" hidden>
+          <div style="color:#d7c3ef;font-size:14px;margin-bottom:14px;">巔峰賽積分資料</div>
+          <label>目前積分
+            <input type="number" min="0" max="100000" step="1" data-pubgm-type="peak" data-pubgm-field="currentPoints" placeholder="輸入目前積分">
+          </label>
+          <label>目標積分
+            <input type="number" min="1" max="100000" step="1" data-pubgm-type="peak" data-pubgm-field="targetPoints" placeholder="輸入目標積分">
+          </label>
+        </div>
+        <div class="pubgm-quote" data-pubgm-quote="rank" style="margin-top:12px;padding:12px;border:1px solid rgba(190,160,220,.18);background:rgba(5,4,7,.82);"></div>
+        <button type="button" data-pubgm-quote-button="rank" data-pubgm-order-enabled="true" style="margin-top:12px;">計算報價</button>
+        <p style="color:#91869d;font-size:11px;line-height:1.7;margin-top:10px;">此處為測試報價；正式付款前仍須由打手確認報價。</p>
+      </div>
+
       <label>
         需求內容
         <textarea required name="details" id="details" placeholder="影片長度、風格、歌曲 BPM、參考作品……"></textarea>
@@ -1427,8 +1473,21 @@ function updatePubgmFormFields() {
   const wrap = document.getElementById("customerDiscordIdWrap");
   const input = document.getElementById("customerDiscordId");
   const isPubgm = isPubgmSelection(serviceSelect?.value || "");
+  const type = getPubgmBoostType(serviceSelect?.value || "");
+  const boostFields = document.getElementById("pubgmBoostFields");
+  const rankFields = document.getElementById("pubgmRankFields");
+  const peakFields = document.getElementById("pubgmPeakFields");
   if (wrap) { wrap.hidden = !isPubgm; wrap.style.display = isPubgm ? "grid" : "none"; }
   if (input) { input.required = isPubgm; if (!isPubgm) input.value = ""; }
+  if (boostFields) { boostFields.hidden = !isPubgm; boostFields.style.display = isPubgm ? "block" : "none"; }
+  if (rankFields) rankFields.hidden = type !== "rank";
+  if (peakFields) peakFields.hidden = type !== "peak";
+  const quote = document.querySelector("[data-pubgm-quote]");
+  const quoteButton = document.querySelector("[data-pubgm-quote-button]");
+  if (quote) { quote.dataset.pubgmQuote = type || "rank"; quote.textContent = "請先填寫段位／積分資料，再計算報價。"; quote.dataset.quote = ""; }
+  if (quoteButton) { quoteButton.dataset.pubgmQuoteButton = type || "rank"; quoteButton.disabled = false; quoteButton.textContent = "計算報價"; }
+  selectedPubgmBoost = null;
+  if (type === "rank") { updateRankFieldVisibility("current"); updateRankFieldVisibility("target"); }
   const couponBox = document.querySelector(".coupon-box");
   const couponStatusBox = document.getElementById("couponStatus");
   if (couponBox) { couponBox.hidden = isPubgm; couponBox.style.display = isPubgm ? "none" : ""; }
