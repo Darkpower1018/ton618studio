@@ -683,6 +683,13 @@ footer{padding:35px 5vw;border-top:1px solid #ffffff12;display:flex;justify-cont
           <label data-rank-stars-wrap="target" hidden>目標星數
             <input type="number" min="1" max="100" step="1" data-pubgm-type="rank" data-pubgm-field="targetStars" placeholder="輸入目標星數">
           </label>
+          <label id="pubgmWarGodModeWrap" hidden>戰神目標方案
+            <select id="pubgmWarGodMode" data-pubgm-type="rank" data-pubgm-field="targetMode">
+              <option value="">選擇目標方案</option>
+              <option value="達到戰神">達到戰神</option>
+              <option value="穩榜">穩榜（持續維持戰神排名至賽季結束）</option>
+            </select>
+          </label>
         </div>
         <div id="pubgmPeakFields" hidden>
           <div style="color:#d7c3ef;font-size:14px;margin-bottom:14px;">巔峰賽積分資料</div>
@@ -693,9 +700,7 @@ footer{padding:35px 5vw;border-top:1px solid #ffffff12;display:flex;justify-cont
             <input type="number" min="1" max="100000" step="1" data-pubgm-type="peak" data-pubgm-field="targetPoints" placeholder="輸入目標積分">
           </label>
         </div>
-        <div class="pubgm-quote" data-pubgm-quote="rank" style="margin-top:12px;padding:12px;border:1px solid rgba(190,160,220,.18);background:rgba(5,4,7,.82);"></div>
-        <button type="button" data-pubgm-quote-button="rank" data-pubgm-order-enabled="true" style="margin-top:12px;">計算報價</button>
-        <p style="color:#91869d;font-size:11px;line-height:1.7;margin-top:10px;">此處為測試報價；正式付款前仍須由打手確認報價。</p>
+
       </div>
 
       <label>
@@ -1482,11 +1487,9 @@ function updatePubgmFormFields() {
   if (boostFields) { boostFields.hidden = !isPubgm; boostFields.style.display = isPubgm ? "block" : "none"; }
   if (rankFields) rankFields.hidden = type !== "rank";
   if (peakFields) peakFields.hidden = type !== "peak";
-  const quote = document.querySelector("[data-pubgm-quote]");
-  const quoteButton = document.querySelector("[data-pubgm-quote-button]");
-  if (quote) { quote.dataset.pubgmQuote = type || "rank"; quote.textContent = "請先填寫段位／積分資料，再計算報價。"; quote.dataset.quote = ""; }
-  if (quoteButton) { quoteButton.dataset.pubgmQuoteButton = type || "rank"; quoteButton.disabled = false; quoteButton.textContent = "計算報價"; }
   selectedPubgmBoost = null;
+  const goalMode = document.getElementById("pubgmWarGodMode");
+  if (goalMode) { goalMode.value = ""; goalMode.required = false; }
   if (type === "rank") { updateRankFieldVisibility("current"); updateRankFieldVisibility("target"); }
   const couponBox = document.querySelector(".coupon-box");
   const couponStatusBox = document.getElementById("couponStatus");
@@ -1519,6 +1522,13 @@ function updateRankFieldVisibility(which) {
   const usesStars = rank === "王牌" || rank === "無敵戰神";
   if (sub) sub.hidden = usesStars;
   if (stars) stars.hidden = !usesStars;
+  if (which === "target") {
+    const modeWrap = document.getElementById("pubgmWarGodModeWrap");
+    const modeSelect = document.getElementById("pubgmWarGodMode");
+    const showMode = rank === "無敵戰神";
+    if (modeWrap) modeWrap.hidden = !showMode;
+    if (modeSelect) { modeSelect.required = showMode; if (!showMode) modeSelect.value = ""; }
+  }
   const label = stars?.querySelector("input")?.closest("label");
   if (label) label.firstChild.textContent = (which === "current" ? "目前" : "目標") + rank + "星數";
 }
@@ -1535,9 +1545,9 @@ async function updatePubgmCardQuote(type) {
     const response = await fetch("/api/create-order", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"quote",boostType:type,boost})});
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "暫時無法報價。");
-    card.innerHTML = `預估價格：<strong>HKD ${Number(result.price).toFixed(2)}</strong><br>基礎單價：HKD ${Number(result.basePrice).toFixed(2)} × ${result.units} 個單位<br>賽季倍率：×${result.multiplier}（剩餘約 ${result.daysRemaining} 天）`;
+    card.textContent = "資料已確認。實際價格將由 Discord 打手報價，確認後才付款。";
     card.dataset.quote = JSON.stringify({price:result.price,boost});
-    if (chooseButton && chooseButton.dataset.pubgmOrderEnabled === "true") { chooseButton.disabled = false; chooseButton.textContent = "選擇此代打服務"; chooseButton.style.opacity = "1"; chooseButton.style.cursor = "pointer"; }
+    if (chooseButton && chooseButton.dataset.pubgmOrderEnabled === "true") { chooseButton.disabled = false; chooseButton.textContent = "需求資料已確認"; chooseButton.style.opacity = "1"; chooseButton.style.cursor = "pointer"; }
   } catch(error) {
     card.textContent = error.message;
     card.dataset.quote = "";
@@ -1550,17 +1560,8 @@ document.addEventListener("change", event => {
   if (field.dataset.pubgmType === "rank" && (field.dataset.pubgmField === "currentRank" || field.dataset.pubgmField === "targetRank")) {
     updateRankFieldVisibility(field.dataset.pubgmField.replace("Rank",""));
   }
-  updatePubgmCardQuote(field.dataset.pubgmType);
+  selectedPubgmBoost = null;
 });
-document.addEventListener("click", event => { 
-  const field = event.target.closest("[data-pubgm-quote-button]");
-  if (field) {
-    const type = field.dataset.pubgmQuoteButton;
-    const quote = document.querySelector(`[data-pubgm-quote="${type}"]`);
-    if (quote?.dataset.quote) selectedPubgmBoost = { type, ...JSON.parse(quote.dataset.quote).boost };
-  }
-});
-
 document.addEventListener("click", event => {
   const button = event.target.closest("[data-service]");
   if (!button || !serviceSelect) return;
@@ -1646,6 +1647,17 @@ orderForm.addEventListener("submit", async event => {
     const details = formData.get("details")?.trim();
     const materials = formData.get("materials")?.trim() || "";
     const couponCode = couponCodeInput?.value.trim().toUpperCase() || "";
+    if (isPubgmOrder) {
+      const boostType = getPubgmBoostType(service);
+      const fields = Array.from(document.querySelectorAll(`[data-pubgm-type="${boostType}"][data-pubgm-field]`));
+      const boost = Object.fromEntries(fields.map(field => [field.dataset.pubgmField, boostType === "peak" ? Number(field.value) : field.value]));
+      if (boostType === "rank" && boost.targetRank === "無敵戰神" && !["達到戰神", "穩榜"].includes(boost.targetMode)) {
+        throw new Error("請選擇目標為無敵戰神時的服務方案。");
+      }
+      selectedPubgmBoost = { type: boostType, ...boost };
+    } else {
+      selectedPubgmBoost = null;
+    }
 
     if (isPubgmOrder && !/^\d{17,20}$/.test(customerDiscordId)) {
       throw new Error("請輸入正確的 Discord 使用者 ID（17–20 位數字）。");
