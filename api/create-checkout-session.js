@@ -1,3 +1,19 @@
+function getPayPalApiBaseUrl() {
+  const mode = (process.env.PAYPAL_MODE || "live").toLowerCase();
+
+  // Preview must never send test orders to the real PayPal environment.
+  if (process.env.VERCEL_ENV === "preview" && mode !== "sandbox") {
+    throw new Error("Preview deployment requires PAYPAL_MODE=sandbox.");
+  }
+  if (process.env.VERCEL_ENV === "production" && mode === "sandbox") {
+    throw new Error("Production deployment cannot use PayPal Sandbox.");
+  }
+
+  return mode === "sandbox"
+    ? "https://api-m.sandbox.paypal.com"
+    : "https://api-m.paypal.com";
+}
+
 function getOrigin(req) {
   return process.env.PUBLIC_SITE_URL ||
     `${req.headers["x-forwarded-proto"] || "https"}://${req.headers.host}`;
@@ -8,7 +24,7 @@ async function getPayPalAccessToken() {
     `${process.env.PAYPAL_CLIENT_ID}:${process.env.PAYPAL_CLIENT_SECRET}`
   ).toString("base64");
 
-  const response = await fetch("https://api-m.paypal.com/v1/oauth2/token", {
+  const response = await fetch(`${getPayPalApiBaseUrl()}/v1/oauth2/token", {
     method: "POST",
     headers: {
       Authorization: `Basic ${credentials}`,
@@ -38,7 +54,7 @@ async function supabaseRequest(path, options = {}) {
 }
 
 async function createPayPalOrder(order, accessToken, origin, paymentSource = null) {
-  const response = await fetch("https://api-m.paypal.com/v2/checkout/orders", {
+  const response = await fetch(`${getPayPalApiBaseUrl()}/v2/checkout/orders", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${accessToken}`,
