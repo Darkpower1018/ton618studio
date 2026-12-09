@@ -1520,15 +1520,15 @@ function updateRankFieldVisibility(which) {
   const rank = document.querySelector(`[data-pubgm-field="${which}Rank"]`)?.value;
   const sub = document.querySelector(`[data-rank-subtier-wrap="${which}"]`);
   const stars = document.querySelector(`[data-rank-stars-wrap="${which}"]`);
-  const usesStars = rank === "王牌" || rank === "無敵戰神";
+  const usesStars = which === "target" ? rank === "王牌" : (rank === "王牌" || rank === "無敵戰神");
   const rankSelect = document.querySelector(`[data-pubgm-field="${which}Rank"]`);
   const subSelect = sub?.querySelector("select");
   const starsInput = stars?.querySelector("input");
   if (rankSelect) rankSelect.required = true;
-  if (sub) sub.hidden = usesStars;
+  if (sub) sub.hidden = usesStars || (which === "target" && rank === "無敵戰神");
   if (stars) stars.hidden = !usesStars;
-  if (subSelect) subSelect.required = !usesStars;
-  if (starsInput) starsInput.required = usesStars;
+  if (subSelect) subSelect.required = !usesStars && !(which === "target" && rank === "無敵戰神");
+  if (starsInput) { starsInput.required = usesStars; if (!usesStars) starsInput.value = ""; }
   if (which === "target") {
     const modeWrap = document.getElementById("pubgmWarGodModeWrap");
     const modeSelect = document.getElementById("pubgmWarGodMode");
