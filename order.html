@@ -41,6 +41,7 @@ button:disabled{opacity:.55;cursor:wait}
 .card-submit:hover{background:linear-gradient(145deg,#9b7af0,#7b51d6)}
 .small{font-size:11px;color:#6f6678}
 .hidden{display:none}
+.lookup-complete label,.lookup-complete #lookupBtn{display:none}
 .success{color:#86d8aa}
 .error{color:#ff8f9b}
 a{color:#b69aff}
@@ -554,6 +555,8 @@ async function lookup(){
 
     activeOrder=order;
     saveLookupSession(orderNumber, contact);
+    form.classList.add("lookup-complete");
+    setStatus("✓ 訂單資料已驗證，以下是你的訂單詳情。","success");
 
     const statusText={
       pending:"🟡 待處理",
