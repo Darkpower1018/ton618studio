@@ -1814,50 +1814,19 @@ lookupForm.addEventListener("submit", async event => {
     if (!response.ok) throw new Error(result.error || "查詢失敗。");
     const order = result.order;
 
-    if (!order) {
-      lookupStatus.textContent =
-        "找不到訂單，請確認訂單編號與聯絡帳號。";
+    if (!order || !order.order_number) {
+      lookupStatus.textContent = "找不到符合的訂單，請確認訂單編號與聯絡帳號。";
       return;
     }
 
-    const statusMap = {
-      pending: "🟡 待處理",
-      in_progress: "🔵 製作中",
-      completed: "🟢 已完成",
-      cancelled: "🔴 已取消"
-    };
-
-    const paymentMap = {
-      unpaid: "尚未付款",
-      paid: "✓ 已付款"
-    };
-
-    lookupResult.innerHTML = `
-      <article class="card">
-        <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;">
-          <div>
-            <div class="eyebrow">ORDER</div>
-            <h3 style="font-size:24px;margin:8px 0;">${escapeHtml(order.order_number)}</h3>
-          </div>
-          <div style="font-size:13px;">
-            ${statusMap[order.status] || order.status || "未知狀態"}<br>
-            ${paymentMap[order.payment_status] || "付款狀態未知"}
-          </div>
-        </div>
-
-        <div class="muted" style="margin-top:18px;line-height:2;">
-          服務：${escapeHtml(order.service)}<br>
-          套餐：${escapeHtml(order.package)}<br>
-          價格：HKD ${escapeHtml(String(order.price))}<br>
-          需求：${escapeHtml(order.details)}
-        </div>
-
-        ${order.payment_status !== "paid" && order.status !== "cancelled"
-          ? `<button type="button" class="pay-order-btn" data-order-number="${escapeAttribute(order.order_number)}">前往付款 HKD ${escapeHtml(String(order.price))}</button>`
-          : ""
-        }
-      </article>
-    `;
+    // Keep the verified contact only in this browser tab, never in the URL.
+    // The order detail page will re-verify it and render the complete order.
+    sessionStorage.setItem("ton618_order_lookup", JSON.stringify({
+      orderNumber: order.order_number,
+      contact
+    }));
+    window.location.href = "/order.html?order=" + encodeURIComponent(order.order_number);
+    return;
 
   } catch (error) {
 
